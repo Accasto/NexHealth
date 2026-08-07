@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.db
+dist/
+.DS_Store
+nexhealth-front/node_modules/
+nexhealth-back/node_modules/
