@@ -37,7 +37,7 @@ function OfficeIntro() {
 
   function handleMouseMove(e) {
     const rect = sceneRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5; // -0.5 a 0.5
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
     setPos({ x, y });
   }

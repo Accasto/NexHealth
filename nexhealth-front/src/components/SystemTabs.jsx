@@ -58,6 +58,7 @@ function SystemTabs() {
 
   return (
     <div>
+      
       <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-4">
         {tabs.map((tab) => {
           const isActive = tab.key === active;
@@ -66,14 +67,14 @@ function SystemTabs() {
               key={tab.key}
               type="button"
               onClick={() => setActive(tab.key)}
-              className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                isActive ? "text-white" : "text-slate-500 hover:text-slate-900"
+              className={`hover-heartbeat relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                isActive ? "text-white" : "text-slate-500 hover:text-blue-600"
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="tab-pill"
-                  className="absolute inset-0 rounded-full bg-slate-900"
+                  className="absolute inset-0 rounded-full bg-blue-600"
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 />
               )}
