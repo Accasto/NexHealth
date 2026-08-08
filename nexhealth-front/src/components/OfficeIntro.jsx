@@ -60,13 +60,13 @@ function OfficeIntro() {
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(56,189,248,0.28),transparent_55%)] transition-opacity duration-[1400ms] ${
+        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(56,189,248,0.28),transparent_55%)] transition-opacity duration-1400 ${
           hover ? "opacity-100" : "opacity-0"
         }`}
       />
 
       <div
-        className={`relative w-full max-w-5xl px-6 transition-transform duration-[1400ms] ease-out ${
+        className={`relative w-full max-w-5xl px-6 transition-transform duration-1400 ease-out ${
           hover ? "scale-110" : "scale-100"
         }`}
       >
@@ -95,7 +95,7 @@ function OfficeIntro() {
         </div>
 
         <div
-          className={`text-center transition-all duration-[1200ms] ease-out ${
+          className={`text-center transition-all duration-1200 ease-out ${
             hover
               ? "translate-y-0 scale-100 opacity-100 blur-none"
               : "translate-y-2 scale-[0.97] opacity-70 blur-[2px]"
@@ -116,7 +116,7 @@ function OfficeIntro() {
 
           <Link
             to="/agenda"
-            className="group mt-9 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-400 to-blue-500 px-7 py-3.5 font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            className="group mt-9 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-400 to-blue-500 px-7 py-3.5 font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
             Entrar no dashboard
           </Link>
@@ -124,7 +124,7 @@ function OfficeIntro() {
       </div>
 
       <div
-        className={`absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-sky-300/60 transition-opacity duration-[1200ms] ${
+        className={`absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-sky-300/60 transition-opacity duration-1200 ${
           hover ? "opacity-100" : "opacity-40"
         }`}
       >
