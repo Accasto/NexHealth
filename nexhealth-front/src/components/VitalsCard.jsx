@@ -20,7 +20,6 @@ function VitalsCard() {
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       className="relative cursor-grab touch-none rounded-2xl border border-blue-100 bg-white p-5 shadow-xl shadow-blue-900/10 active:cursor-grabbing"
     >
-
       <span className="absolute -top-3 right-4 flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 font-mono text-[10px] text-white">
         <Move className="h-3 w-3" />
         arraste

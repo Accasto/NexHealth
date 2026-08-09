@@ -1,10 +1,16 @@
-@import "tailwindcss";
 @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
 
 :root {
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
   --font-body: "Inter", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
 }
 
 body {
@@ -19,10 +25,11 @@ body {
   font-family: var(--font-mono);
 }
 
-.bg-grid {
+.bg-grid-blue {
+  background-color: #1d4ed8;
   background-image:
-    linear-gradient(to right, rgba(37, 99, 235, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 
@@ -55,9 +62,74 @@ body {
   animation: fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.12);
+  }
+  35% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+.hover-heartbeat {
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.hover-heartbeat:hover {
+  animation: heartbeat 0.7s ease-in-out;
+}
+
+@keyframes ekg-loop {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-120px);
+  }
+}
+.animate-ekg-nav {
+  animation: ekg-loop 2.2s linear infinite;
+}
+
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-wave-slow {
+  animation: wave-drift 18s linear infinite;
+}
+.animate-wave-fast {
+  animation: wave-drift 11s linear infinite;
+}
+.wave-hover:hover .animate-wave-slow {
+  animation-duration: 9s;
+}
+.wave-hover:hover .animate-wave-fast {
+  animation-duration: 5.5s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-live-pulse,
-  .animate-fade-up {
+  .animate-fade-up,
+  .hover-heartbeat:hover,
+  .animate-ekg-nav,
+  .animate-wave-slow,
+  .animate-wave-fast {
     animation: none;
   }
 }
