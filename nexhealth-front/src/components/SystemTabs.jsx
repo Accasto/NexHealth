@@ -25,7 +25,7 @@ const tabs = [
     label: "Saúde Emocional",
     icon: Smile,
     description:
-      "Registro diário de humor e estresse, com espaço livre pra anotar o que estiver sentindo — dados que alimentam os gráficos em tempo real.",
+      "Registro diário de humor e estresse, com espaço livre pra anotar o que estiver sentindo. Esses dados alimentam os gráficos em tempo real.",
     items: ["Humor de hoje", "Nível de estresse", "Diário rápido"],
   },
   {
@@ -47,7 +47,7 @@ const tabs = [
     label: "Assistente IA",
     icon: Sparkles,
     description:
-      "Ajuda a organizar sintomas e dá dicas gerais de bem-estar com base no que você registrou — sempre reforçando que não substitui um profissional.",
+      "Ajuda a organizar sintomas e dá dicas gerais de bem-estar com base no que você registrou, sempre reforçando que não substitui um profissional.",
     items: ["Registrar sintoma", "Dica personalizada", "Quando procurar ajuda"],
   },
 ];
@@ -66,7 +66,7 @@ function SystemTabs() {
               key={tab.key}
               type="button"
               onClick={() => setActive(tab.key)}
-              className={`hover-heartbeat relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+              className={`hover-heartbeat relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600 ${
                 isActive ? "text-white" : "text-slate-500 hover:text-blue-600"
               }`}
             >
@@ -84,7 +84,7 @@ function SystemTabs() {
         })}
       </div>
 
-      <div className="relative mt-8 min-h-[13rem]">
+      <div className="relative mt-8 min-h-52">
         <AnimatePresence mode="wait">
           <motion.div
             key={current.key}

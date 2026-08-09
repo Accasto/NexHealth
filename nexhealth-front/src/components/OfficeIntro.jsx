@@ -53,7 +53,6 @@ function OfficeIntro() {
       onMouseMove={handleMouseMove}
       className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950"
     >
-
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.16),transparent_60%)]"
@@ -70,7 +69,6 @@ function OfficeIntro() {
           hover ? "scale-110" : "scale-100"
         }`}
       >
-
         {props.map(({ Icon, top, left, factor, size, rotate }, i) => (
           <div
             key={i}
@@ -116,7 +114,7 @@ function OfficeIntro() {
 
           <Link
             to="/agenda"
-            className="group mt-9 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-400 to-blue-500 px-7 py-3.5 font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            className="group mt-9 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-sky-400 to-blue-500 px-7 py-3.5 font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition-transform hover:scale-[1.03] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sky-300"
           >
             Entrar no dashboard
           </Link>

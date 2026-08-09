@@ -41,7 +41,7 @@ function Home() {
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
       >
         <section className="bg-grid-blue relative overflow-hidden pb-40 pt-32 sm:pt-36">
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-b from-transparent to-white" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-linear-to-b from-transparent to-white" />
 
           <Shell className="relative grid items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
             <div>
@@ -51,26 +51,26 @@ function Home() {
               </span>
 
               <h1 className="font-display animate-fade-up mt-6 text-4xl font-semibold leading-[1.1] text-white [animation-delay:80ms] sm:text-5xl lg:text-6xl">
-                Cuidar da saúde não devia esperar um susto
+                Cuidar da saúde é rotina, não deveria ser susto
               </h1>
 
               <p className="animate-fade-up mt-6 max-w-lg text-base leading-relaxed text-blue-50 [animation-delay:160ms] sm:text-lg">
                 O NexHealth nasceu de uma perda próxima, pra lembrar que
                 prevenção salva vidas. Agenda, sintomas, corpo e mente em um só
-                lugar — com apoio de uma IA que orienta, nunca diagnostica.
+                lugar, com apoio de uma IA que orienta, nunca diagnostica.
               </p>
 
               <div className="animate-fade-up mt-9 flex flex-wrap items-center gap-3 [animation-delay:240ms] sm:gap-4">
                 <Link
                   to="/agenda"
-                  className="hover-heartbeat group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="hover-heartbeat group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
                 >
                   Entrar no dashboard
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <a
                   href="#prevencao"
-                  className="hover-heartbeat inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="hover-heartbeat inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 font-semibold text-white hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
                 >
                   Por que prevenção
                 </a>
@@ -83,14 +83,17 @@ function Home() {
           </Shell>
         </section>
 
-        <section id="sistema" className="-mt-24 pb-20 pt-4 sm:pb-24 lg:pb-28">
+        <section
+          id="sistema"
+          className="pb-20 pt-16 sm:pb-24 sm:pt-20 lg:pb-28"
+        >
           <Shell>
             <Reveal className="mb-10 max-w-xl sm:mb-12">
               <p className="font-mono text-xs uppercase tracking-widest text-blue-600">
                 o sistema
               </p>
               <h2 className="font-display mt-3 text-2xl font-semibold text-slate-900 sm:text-3xl lg:text-4xl">
-                Quatro áreas, um só lugar
+                Nossas áreas no dashboard
               </h2>
             </Reveal>
 
@@ -175,12 +178,12 @@ function Home() {
                 Comece a acompanhar sua saúde hoje
               </h2>
               <p className="mx-auto mt-3 max-w-sm text-blue-50">
-                Agenda, saúde física, saúde emocional e assistente de IA — tudo
+                Agenda, saúde física, saúde emocional e assistente de IA, tudo
                 pensado pra caber na sua rotina.
               </p>
               <Link
                 to="/agenda"
-                className="hover-heartbeat mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="hover-heartbeat mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
               >
                 Acessar o sistema
                 <ArrowRight className="h-4 w-4" />
