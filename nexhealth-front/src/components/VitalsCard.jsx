@@ -31,8 +31,6 @@ function VitalsCard() {
   const opacity = useMotionValue(0);
   const cordOpacity = useMotionValue(0);
 
-  // 3D hover tilt: the card leans away from wherever the cursor sits,
-  // so the corner under the mouse looks like it dips into the screen.
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
   const springTiltX = useSpring(tiltX, {
@@ -71,11 +69,6 @@ function VitalsCard() {
     };
   }, [opacity, y, rotate, cordOpacity]);
 
-  // Every frame, measure the card's REAL rendered position (post drag
-  // offset, rotation and the whileDrag scale bump) and stretch the cord
-  // to reach exactly its top-center. Reading the actual DOM box instead
-  // of re-deriving it from x/y math keeps the cord glued to the card no
-  // matter which direction it's dragged.
   useAnimationFrame(() => {
     const wrapper = wrapperRef.current;
     const card = cardRef.current;
@@ -99,8 +92,6 @@ function VitalsCard() {
     cord.style.transform = `translateX(-1px) rotate(${angle}deg)`;
   });
 
-  // Explicit, guaranteed return to the exact same resting spot on release,
-  // instead of relying only on the implicit drag-constraint bounce.
   const handleDragStart = () => {
     isDraggingRef.current = true;
     tiltX.set(0);
