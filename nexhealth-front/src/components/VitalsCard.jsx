@@ -1,5 +1,11 @@
-import { useEffect } from "react";
-import { motion, useMotionValue, useTransform, animate } from "motion/react";
+import { useEffect, useRef } from "react";
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  animate,
+  useAnimationFrame,
+} from "motion/react";
 import { Moon, Droplets, Smile, Move } from "lucide-react";
 
 const rows = [
@@ -8,37 +14,34 @@ const rows = [
   { icon: Smile, label: "Humor", value: "4/5" },
 ];
 
-const CORD_LENGTH = 46;
 const FALL_START = -190;
 const REST_ROTATE = 3;
+const MIN_CORD_LENGTH = 4;
+const MAX_TILT = 12;
 
 function VitalsCard() {
+  const wrapperRef = useRef(null);
+  const cardRef = useRef(null);
+  const cordRef = useRef(null);
+  const isDraggingRef = useRef(false);
+
   const x = useMotionValue(0);
   const y = useMotionValue(FALL_START);
   const rotate = useMotionValue(-14);
   const opacity = useMotionValue(0);
   const cordOpacity = useMotionValue(0);
-
-  const cordDx = x;
-  const cordDy = useTransform(y, (v) => CORD_LENGTH + v);
-  // Real distance to the card, so the cord's length always matches how
-  // far the card actually is from the anchor (above or below it).
-  const cordStretch = useTransform([cordDx, cordDy], ([dxv, dyv]) =>
-    Math.sqrt(dxv * dxv + dyv * dyv),
-  );
-  const cordScale = useTransform(
-    cordStretch,
-    (v) => Math.max(v, 4) / CORD_LENGTH,
-  );
-  // CSS rotate() is clockwise for positive angles, but a downward-pointing
-  // segment rotated clockwise swings its tip to the LEFT, not the right.
-  // Since we want the cord to lean the same way the card is dragged
-  // (dx > 0 = dragged right = cord should lean right), the angle from
-  // atan2(dx, dy) has to be negated to match drag direction correctly.
-  const cordAngle = useTransform(
-    [cordDx, cordDy],
-    ([dxv, dyv]) => -(Math.atan2(dxv, dyv) * 180) / Math.PI,
-  );
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const springTiltX = useSpring(tiltX, {
+    stiffness: 300,
+    damping: 22,
+    mass: 0.6,
+  });
+  const springTiltY = useSpring(tiltY, {
+    stiffness: 300,
+    damping: 22,
+    mass: 0.6,
+  });
 
   useEffect(() => {
     const fallOpacity = animate(opacity, 1, { duration: 0.25 });
@@ -65,20 +68,70 @@ function VitalsCard() {
     };
   }, [opacity, y, rotate, cordOpacity]);
 
+  useAnimationFrame(() => {
+    const wrapper = wrapperRef.current;
+    const card = cardRef.current;
+    const cord = cordRef.current;
+    if (!wrapper || !card || !cord) return;
+
+    const wrapperRect = wrapper.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+
+    const anchorX = wrapperRect.width / 2;
+    const cardTopCenterX =
+      cardRect.left - wrapperRect.left + cardRect.width / 2;
+    const cardTopCenterY = cardRect.top - wrapperRect.top;
+
+    const dx = cardTopCenterX - anchorX;
+    const dy = cardTopCenterY;
+    const length = Math.max(Math.hypot(dx, dy), MIN_CORD_LENGTH);
+    const angle = (Math.atan2(-dx, dy) * 180) / Math.PI;
+
+    cord.style.height = `${length}px`;
+    cord.style.transform = `translateX(-1px) rotate(${angle}deg)`;
+  });
+  
+  const handleDragStart = () => {
+    isDraggingRef.current = true;
+    tiltX.set(0);
+    tiltY.set(0);
+  };
+
+  const handleDragEnd = () => {
+    isDraggingRef.current = false;
+    animate(x, 0, { type: "spring", stiffness: 320, damping: 11 });
+    animate(y, 0, { type: "spring", stiffness: 320, damping: 11 });
+  };
+
+  const handleMouseMove = (event) => {
+    if (isDraggingRef.current) return;
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    tiltY.set(px * MAX_TILT * 2);
+    tiltX.set(-py * MAX_TILT * 2);
+  };
+
+  const handleMouseLeave = () => {
+    if (isDraggingRef.current) return;
+    tiltX.set(0);
+    tiltY.set(0);
+  };
+
   return (
-    <div className="relative pt-12">
+    <div ref={wrapperRef} className="relative pt-12">
       <motion.div
+        ref={cordRef}
         aria-hidden="true"
         style={{
           position: "absolute",
           top: 0,
           left: "50%",
           width: 2,
-          height: CORD_LENGTH,
-          marginLeft: -1,
+          height: 46,
           transformOrigin: "top center",
-          rotate: cordAngle,
-          scaleY: cordScale,
           opacity: cordOpacity,
           background:
             "repeating-linear-gradient(to bottom, #bfdbfe 0px, #bfdbfe 5px, transparent 5px, transparent 10px)",
@@ -91,15 +144,26 @@ function VitalsCard() {
       />
 
       <motion.div
+        ref={cardRef}
         drag
-        dragConstraints={{ top: 0, left: 0, right: 0, bottom: 0 }}
-        dragElastic={0.65}
-        dragTransition={{ bounceStiffness: 500, bounceDamping: 18 }}
+        dragMomentum={false}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         whileDrag={{
           scale: 1.05,
           boxShadow: "0 25px 50px rgba(15,23,42,0.25)",
         }}
-        style={{ x, y, rotate, opacity }}
+        style={{
+          x,
+          y,
+          rotate,
+          rotateX: springTiltX,
+          rotateY: springTiltY,
+          transformPerspective: 800,
+          opacity,
+        }}
         className="relative w-full max-w-xs cursor-grab touch-none rounded-2xl border border-blue-100 bg-white p-5 shadow-xl shadow-blue-900/10 active:cursor-grabbing"
       >
         <span className="absolute -top-3 right-4 flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 font-mono text-[10px] text-white">

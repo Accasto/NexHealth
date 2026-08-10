@@ -7,6 +7,9 @@ import SystemTabs from "../components/SystemTabs";
 import VitalsCard from "../components/VitalsCard";
 import FaqAccordion from "../components/FaqAccordion";
 import WaveFooter from "../components/WaveFooter";
+import ScrollHint from "../components/ScrollHint";
+import ScrollProgress from "../components/ScrollProgress";
+import StatsStrip from "../components/StatsStrip";
 import Shell from "../components/Shell";
 
 const registro = [
@@ -14,19 +17,19 @@ const registro = [
     icon: Stethoscope,
     tag: "sinal precoce",
     title: "Diagnóstico precoce muda tudo",
-    text: "Quanto antes um sinal é percebido e investigado com um profissional, maiores as chances de um tratamento simples e bem-sucedido.",
+    text: "Quanto antes um sinal é percebido e investigado com um profissional, maiores as chances de um tratamento bem-sucedido.",
   },
   {
     icon: Users,
     tag: "histórico familiar",
     title: "O que sua família já enfrentou importa",
-    text: "Ter parentes próximos que já passaram por câncer aumenta a atenção necessária com exames preventivos.",
+    text: "Ter parentes próximos que já passaram por doenças genéticas aumenta a atenção necessária com exames preventivos.",
   },
   {
     icon: ShieldCheck,
     tag: "hábito diário",
     title: "Prevenção é rotina, não é evento único",
-    text: "Sono, alimentação, atividade física e saúde emocional em dia reduzem fatores de risco de forma real.",
+    text: "Sono, alimentação, atividade física e saúde emocional em dia reduzem fatores de risco.",
   },
 ];
 
@@ -34,6 +37,8 @@ function Home() {
   return (
     <div id="topo" className="min-h-screen w-full overflow-x-hidden bg-white">
       <Navbar />
+      <ScrollHint />
+      <ScrollProgress />
 
       <motion.div
         initial={{ opacity: 0, scale: 1.06 }}
@@ -47,17 +52,17 @@ function Home() {
             <div>
               <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3.5 py-1.5 font-mono text-xs text-blue-50 backdrop-blur-sm">
                 <span className="animate-live-pulse h-1.5 w-1.5 rounded-full bg-white" />
-                monitoramento em tempo real
+                Monitoramento em tempo real
               </span>
 
               <h1 className="font-display animate-fade-up mt-6 text-4xl font-semibold leading-[1.1] text-white [animation-delay:80ms] sm:text-5xl lg:text-6xl">
-                Cuidar da saúde é rotina, não deveria ser susto
+                Cuidar da saúde é rotina, não deveria ser emergência
               </h1>
 
               <p className="animate-fade-up mt-6 max-w-lg text-base leading-relaxed text-blue-50 [animation-delay:160ms] sm:text-lg">
-                O NexHealth nasceu de uma perda próxima, pra lembrar que
-                prevenção salva vidas. Agenda, sintomas, corpo e mente em um só
-                lugar, com apoio de uma IA que orienta, nunca diagnostica.
+                O NexHealth nasceu para ajudar todos, pra lembrar que prevenção
+                salva vidas. Agenda, sintomas, corpo e mente em um só lugar, com
+                apoio de uma IA que orienta, nunca diagnostica.
               </p>
 
               <div className="animate-fade-up mt-9 flex flex-wrap items-center gap-3 [animation-delay:240ms] sm:gap-4">
@@ -83,6 +88,14 @@ function Home() {
           </Shell>
         </section>
 
+        <section className="py-14 sm:py-16">
+          <Shell>
+            <Reveal>
+              <StatsStrip />
+            </Reveal>
+          </Shell>
+        </section>
+
         <section
           id="sistema"
           className="pb-20 pt-16 sm:pb-24 sm:pt-20 lg:pb-28"
@@ -90,7 +103,7 @@ function Home() {
           <Shell>
             <Reveal className="mb-10 max-w-xl sm:mb-12">
               <p className="font-mono text-xs uppercase tracking-widest text-blue-600">
-                o sistema
+                Sistema NexHealth
               </p>
               <h2 className="font-display mt-3 text-2xl font-semibold text-slate-900 sm:text-3xl lg:text-4xl">
                 Nossas áreas no dashboard
@@ -110,10 +123,10 @@ function Home() {
           <Shell>
             <Reveal className="mb-10 max-w-xl sm:mb-12">
               <p className="font-mono text-xs uppercase tracking-widest text-blue-600">
-                por que isso importa
+                Por que isso importa
               </p>
               <h2 className="font-display mt-3 text-2xl font-semibold text-slate-900 sm:text-3xl lg:text-4xl">
-                O que motiva cada linha de código do NexHealth
+                O que motiva o NexHealth?
               </h2>
             </Reveal>
 
@@ -158,7 +171,7 @@ function Home() {
           <Shell>
             <Reveal className="mb-10 max-w-xl sm:mb-12">
               <p className="font-mono text-xs uppercase tracking-widest text-blue-600">
-                perguntas frequentes
+                Perguntas frequentes
               </p>
               <h2 className="font-display mt-3 text-2xl font-semibold text-slate-900 sm:text-3xl lg:text-4xl">
                 Antes de você entrar no sistema

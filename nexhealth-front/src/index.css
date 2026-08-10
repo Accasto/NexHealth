@@ -15,6 +15,15 @@ body {
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 body {
@@ -114,17 +123,46 @@ body {
     transform: translateX(-50%);
   }
 }
+.animate-wave-slower {
+  animation: wave-drift 28s linear infinite;
+}
 .animate-wave-slow {
   animation: wave-drift 18s linear infinite;
 }
 .animate-wave-fast {
   animation: wave-drift 11s linear infinite;
 }
-.wave-hover:hover .animate-wave-slow {
-  animation-duration: 9s;
+
+@keyframes wave-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
 }
-.wave-hover:hover .animate-wave-fast {
-  animation-duration: 5.5s;
+.animate-wave-bob-slower {
+  animation: wave-bob 7s ease-in-out infinite;
+}
+.animate-wave-bob-slow {
+  animation: wave-bob 5s ease-in-out infinite 0.4s;
+}
+.animate-wave-bob-fast {
+  animation: wave-bob 3.4s ease-in-out infinite 0.8s;
+}
+
+@keyframes count-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 0 rgba(37, 99, 235, 0);
+  }
+  50% {
+    text-shadow: 0 0 18px rgba(37, 99, 235, 0.35);
+  }
+}
+.animate-count-glow {
+  animation: count-glow 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,8 +170,7 @@ body {
   .animate-fade-up,
   .hover-heartbeat:hover,
   .animate-ekg-nav,
-  .animate-wave-slow,
-  .animate-wave-fast {
+  .animate-count-glow {
     animation: none;
   }
 }
