@@ -175,13 +175,13 @@ function WaveFooter() {
           <p className="font-display text-lg font-semibold text-white">
             NexHealth
           </p>
-          <p className="font-mono text-xs text-blue-100">
+          <p className="font-mono text-xs text-blue-50">
             um projeto de TCC com uma história pessoal por trás dele.
           </p>
           <a
             id="contato"
             href="mailto:nexhealth.suporte@hotmail.com"
-            className="font-mono text-xs text-blue-100 underline decoration-blue-300/40 underline-offset-4 transition-colors hover:text-white"
+            className="font-mono text-xs text-blue-50 underline decoration-blue-300/40 underline-offset-4 transition-colors hover:text-white"
           >
             nexhealth.suporte@hotmail.com
           </a>

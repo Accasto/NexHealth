@@ -1,0 +1,12 @@
+# NexHealth
+
+NexHealth é um sistema de acompanhamento de saúde pessoal, com foco em prevenção e diagnóstico precoce. Reúne agenda médica, registro de sintomas, saúde física, saúde emocional e uma assistente de IA que orienta sem nunca diagnosticar.
+
+## Páginas
+
+- [Página inicial](/): apresentação do projeto, motivação e visão geral do sistema.
+- [Dashboard](/agenda): acesso ao painel principal, com as quatro áreas de acompanhamento.
+
+## Observações
+
+Todo o conteúdo relacionado a saúde nesta página é educativo e não substitui orientação médica profissional.
