@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const env = require("./config/env");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const fisicaRoutes = require("./routes/fisica.routes");
 
 const app = express();
 
@@ -22,6 +23,8 @@ app.use("/api", apiLimiter);
 app.get("/api/health", (req, res) => {
     res.json({ status: "ok", ambiente: env.nodeEnv });
 });
+
+app.use("/api/fisica", fisicaRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
