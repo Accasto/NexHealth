@@ -1,0 +1,32 @@
+const http = require("http");
+const { Server } = require("socket.io");
+const app = require("./app");
+const env = require("./config/env");
+const { migrate } = require("./db/migrate");
+
+async function start() {
+  await migrate();
+
+  const server = http.createServer(app);
+  const io = new Server(server, {
+    cors: { origin: env.corsOrigin, credentials: true },
+  });
+
+  io.on("connection", (socket) => {
+    console.log("Cliente conectado:", socket.id);
+    socket.on("disconnect", () => {
+      console.log("Cliente desconectado:", socket.id);
+    });
+  });
+
+  app.set("io", io);
+
+  server.listen(env.port, () => {
+    console.log(`NexHealth API rodando na porta ${env.port} (${env.nodeEnv})`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Falha ao iniciar o servidor:", error);
+  process.exit(1);
+});
