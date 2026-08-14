@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import NotificationsBell from "./NotificationsBell";
 
 const links = [
   { to: "/agenda", label: "Agenda Médica" },
@@ -10,7 +11,13 @@ const links = [
 function Sidebar() {
   return (
     <aside className="w-64 bg-white border-r border-gray-200 p-6 flex flex-col gap-2">
-      <h1 className="text-xl font-bold mb-6">NexHealth</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-xl font-bold">
+          <span className="text-slate-900">Nex</span>
+          <span className="text-blue-600">Health</span>
+        </h1>
+        <NotificationsBell />
+      </div>
 
       {links.map((link) => (
         <NavLink

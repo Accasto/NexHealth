@@ -27,6 +27,8 @@ const statements = [
     agua_litros REAL,
     passos INTEGER,
     peso_kg REAL,
+    exercicio_tipo TEXT,
+    exercicio_min INTEGER,
     observacoes TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
