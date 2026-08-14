@@ -90,7 +90,7 @@ function Navbar() {
 
         <div className="hidden items-center gap-2 md:flex">
           <Link
-            to="/agenda"
+            to="/login"
             className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:text-blue-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600"
           >
             Login
@@ -101,7 +101,7 @@ function Navbar() {
             transition={{ type: "spring", stiffness: 400, damping: 20 }}
           >
             <Link
-              to="/agenda"
+              to="/register"
               className="block rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-700"
             >
               Registrar-se
@@ -162,14 +162,14 @@ function Navbar() {
               ),
             )}
             <Link
-              to="/agenda"
+              to="/login"
               onClick={() => setOpen(false)}
               className="rounded-full px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-600"
             >
               Login
             </Link>
             <Link
-              to="/agenda"
+              to="/register"
               onClick={() => setOpen(false)}
               className="rounded-full bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700"
             >

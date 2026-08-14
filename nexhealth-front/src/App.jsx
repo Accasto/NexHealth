@@ -2,7 +2,10 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import CustomScrollbar from "./components/CustomScrollbar";
+import PageLoader from "./components/PageLoader";
 import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 const AgendaMedica = lazy(() => import("./pages/AgendaMedica"));
 const SaudeEmocional = lazy(() => import("./pages/SaudeEmocional"));
@@ -15,12 +18,14 @@ function App() {
       <CustomScrollbar />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
         <Route element={<Layout />}>
           <Route
             path="/agenda"
             element={
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoader />}>
                 <AgendaMedica />
               </Suspense>
             }
@@ -28,7 +33,7 @@ function App() {
           <Route
             path="/emocional"
             element={
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoader />}>
                 <SaudeEmocional />
               </Suspense>
             }
@@ -36,7 +41,7 @@ function App() {
           <Route
             path="/fisica"
             element={
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoader />}>
                 <SaudeFisica />
               </Suspense>
             }
@@ -44,7 +49,7 @@ function App() {
           <Route
             path="/ia"
             element={
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoader />}>
                 <AssistenteIA />
               </Suspense>
             }
