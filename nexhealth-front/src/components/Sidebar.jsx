@@ -10,7 +10,7 @@ const links = [
 
 function Sidebar() {
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 p-6 flex flex-col gap-2">
+    <aside className="relative z-10 w-64 shrink-0 border-r border-slate-200 bg-white/80 p-6 backdrop-blur-sm flex flex-col gap-2">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold">
           <span className="text-slate-900">Nex</span>

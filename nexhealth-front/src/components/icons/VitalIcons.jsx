@@ -86,7 +86,7 @@ function ExercicioIcon({ className = "h-6 w-6" }) {
         fill="currentColor"
         fillOpacity="0.18"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.8"
       />
       <rect
         x="25.5"
@@ -97,40 +97,33 @@ function ExercicioIcon({ className = "h-6 w-6" }) {
         fill="currentColor"
         fillOpacity="0.18"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.8"
       />
       <path
         d="M6.5 16h3.2M22.3 16h3.2"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
       />
       <rect
         x="9.5"
         y="10.5"
-        width="3"
+        width="3.2"
         height="11"
         rx="1.4"
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.8"
       />
       <rect
-        x="19.5"
+        x="19.3"
         y="10.5"
-        width="3"
+        width="3.2"
         height="11"
         rx="1.4"
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path
-        d="M4 9.5l1.6 1.6M4.5 23l1.6-1.6M28 9.5l-1.6 1.6M27.5 23l-1.6-1.6"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        opacity="0.45"
+        strokeWidth="1.8"
       />
     </svg>
   );

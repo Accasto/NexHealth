@@ -16,6 +16,11 @@
   --animate-wave-bob-slow: wave-bob 5s ease-in-out infinite 0.4s;
   --animate-wave-bob-fast: wave-bob 3.4s ease-in-out infinite 0.8s;
   --animate-count-glow: count-glow 2.4s ease-in-out infinite;
+  --animate-star-twinkle: star-twinkle 3s ease-in-out infinite;
+  --animate-wave-drift-x: wave-drift 3s linear infinite;
+  --animate-bubble-rise: bubble-rise 2.4s ease-in infinite;
+  --animate-blob-float-slow: blob-float 22s ease-in-out infinite;
+  --animate-blob-float-slower: blob-float 30s ease-in-out infinite reverse;
 }
 
 html,
@@ -47,6 +52,13 @@ body {
     linear-gradient(to right, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
   background-size: 44px 44px;
+}
+
+@utility bg-grid-blue-faint {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @utility hover-heartbeat {
@@ -140,12 +152,56 @@ body {
   }
 }
 
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+
+@keyframes blob-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(3%, 4%) scale(1.06);
+  }
+  66% {
+    transform: translate(-3%, -2%) scale(0.96);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-live-pulse,
   .animate-fade-up,
   .hover-heartbeat:hover,
   .animate-ekg-nav,
-  .animate-count-glow {
+  .animate-count-glow,
+  .animate-star-twinkle,
+  .animate-wave-drift-x,
+  .animate-bubble-rise,
+  .animate-blob-float-slow,
+  .animate-blob-float-slower {
     animation: none;
   }
 }
