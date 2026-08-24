@@ -1,20 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
-import { motion } from "motion/react";
-import { Trash2, Loader2, CalendarDays } from "lucide-react";
+import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { motion, AnimatePresence } from "motion/react";
+import { Trash2, Pencil, Loader2, CalendarDays } from "lucide-react";
 import api from "../lib/api";
 import SonoCard from "../components/SonoCard";
 import AguaCard from "../components/AguaCard";
 import ExercicioCard from "../components/ExercicioCard";
+import EditarRegistroModal from "../components/EditarRegistroModal";
 import {
   SonoIcon,
   AguaIcon,
@@ -34,23 +26,21 @@ const camposIniciais = {
   observacoes: "",
 };
 
-const SERIES = [
-  { key: "sono", nome: "Sono (h)", cor: "#2563eb" },
-  { key: "agua", nome: "Água (L)", cor: "#06b6d4" },
-  { key: "exercicio", nome: "Exercício (min)", cor: "#f59e0b" },
-];
-
 function paraNumeroOuNull(valor) {
   if (valor === "" || valor === undefined) return null;
   const numero = Number(valor);
   return Number.isNaN(numero) ? null : numero;
 }
 
+function media(lista, campo) {
+  const validos = lista.filter((r) => r[campo] != null);
+  if (validos.length === 0) return null;
+  return validos.reduce((soma, r) => soma + r[campo], 0) / validos.length;
+}
+
 const containerVariants = {
   hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.09, delayChildren: 0.05 },
-  },
+  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
 };
 
 const itemVariants = {
@@ -68,7 +58,7 @@ function SaudeFisica() {
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
-  const [seriesOcultas, setSeriesOcultas] = useState([]);
+  const [editando, setEditando] = useState(null);
 
   async function carregar() {
     try {
@@ -143,12 +133,10 @@ function SaudeFisica() {
     }
   }
 
-  function alternarSerie(chave) {
-    setSeriesOcultas((atual) =>
-      atual.includes(chave)
-        ? atual.filter((s) => s !== chave)
-        : [...atual, chave],
-    );
+  async function handleSalvarEdicao(id, payload) {
+    const { data } = await api.patch(`/fisica/${id}`, payload);
+    setRegistros((atual) => atual.map((r) => (r.id === id ? data : r)));
+    setEditando(null);
   }
 
   const dadosGrafico = [...registros]
@@ -157,8 +145,14 @@ function SaudeFisica() {
       data: r.data.slice(5).split("-").reverse().join("/"),
       sono: r.sono_horas,
       agua: r.agua_litros,
-      exercicio: r.exercicio_min,
     }));
+
+  const mediaSono = media(registros, "sono_horas");
+  const mediaAgua = media(registros, "agua_litros");
+  const totalExercicio = registros.reduce(
+    (soma, r) => soma + (r.exercicio_min || 0),
+    0,
+  );
 
   return (
     <motion.div
@@ -185,13 +179,26 @@ function SaudeFisica() {
         </motion.div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.35fr]">
-        <motion.form
-          variants={itemVariants}
-          onSubmit={handleSubmit}
-          className="flex w-full flex-col gap-4 rounded-2xl border border-blue-100/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-6"
-        >
-          <div>
+      <motion.form variants={itemVariants} onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <SonoCard
+            value={form.sono_horas}
+            onChange={(v) => handleChange("sono_horas", v)}
+          />
+          <AguaCard
+            value={form.agua_litros}
+            onChange={(v) => handleChange("agua_litros", v)}
+          />
+          <ExercicioCard
+            tipo={form.exercicio_tipo}
+            duracao={form.exercicio_min}
+            onChangeTipo={(v) => handleChange("exercicio_tipo", v)}
+            onChangeDuracao={(v) => handleChange("exercicio_min", v)}
+          />
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-blue-100/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:flex-row sm:items-end sm:gap-4 sm:p-5">
+          <div className="sm:w-36">
             <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
               <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
               Data
@@ -205,29 +212,12 @@ function SaudeFisica() {
             />
           </div>
 
-          <SonoCard
-            value={form.sono_horas}
-            onChange={(v) => handleChange("sono_horas", v)}
-          />
-
-          <AguaCard
-            value={form.agua_litros}
-            onChange={(v) => handleChange("agua_litros", v)}
-          />
-
-          <ExercicioCard
-            tipo={form.exercicio_tipo}
-            duracao={form.exercicio_min}
-            onChangeTipo={(v) => handleChange("exercicio_tipo", v)}
-            onChangeDuracao={(v) => handleChange("exercicio_min", v)}
-          />
-
-          <div>
+          <div className="flex-1">
             <label className="text-xs font-medium text-slate-500">
               Observações
             </label>
             <textarea
-              rows={2}
+              rows={1}
               maxLength={500}
               placeholder="Como você se sentiu hoje?"
               value={form.observacoes}
@@ -239,133 +229,101 @@ function SaudeFisica() {
           <button
             type="submit"
             disabled={enviando}
-            className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             {enviando ? "Salvando..." : "Registrar"}
           </button>
-        </motion.form>
+        </div>
+      </motion.form>
 
-        <motion.div
-          variants={itemVariants}
-          className="w-full rounded-2xl border border-blue-100/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-semibold text-slate-700">
-              Evolução
-            </h3>
-            {dadosGrafico.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                {SERIES.map((s) => {
-                  const oculta = seriesOcultas.includes(s.key);
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      onClick={() => alternarSerie(s.key)}
-                      className={`flex items-center gap-1.5 text-[11px] font-medium transition-opacity ${
-                        oculta ? "opacity-35" : "opacity-100"
-                      }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: s.cor }}
-                      />
-                      {s.nome}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+      <motion.div
+        variants={itemVariants}
+        className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-5"
+      >
+        <h3 className="font-display mb-3 text-sm font-semibold text-slate-700">
+          Evolução
+        </h3>
+
+        {dadosGrafico.length === 0 ? (
+          <div className="flex h-24 items-center justify-center text-sm text-slate-400">
+            Sem registros ainda
           </div>
-
-          <div className="mt-4 h-56 w-full sm:h-64">
-            {dadosGrafico.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                Sem registros ainda
-              </div>
-            ) : (
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_130px]">
+            <div className="h-32 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={dadosGrafico}
                   key={dadosGrafico.length}
-                  margin={{ top: 4, right: 4, left: -12, bottom: 0 }}
+                  margin={{ top: 4, right: 4, left: -28, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis
                     dataKey="data"
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 10 }}
                     axisLine={{ stroke: "#e2e8f0" }}
-                  />
-                  <YAxis yAxisId="esquerda" tick={{ fontSize: 12 }} />
-                  <YAxis
-                    yAxisId="direita"
-                    orientation="right"
-                    tick={{ fontSize: 12 }}
+                    tickLine={false}
                   />
                   <Tooltip
                     cursor={{ stroke: "#cbd5e1", strokeDasharray: "4 4" }}
                     contentStyle={{
-                      borderRadius: 12,
+                      borderRadius: 10,
                       border: "1px solid #dbeafe",
-                      fontSize: 12,
+                      fontSize: 11,
                     }}
                   />
-                  <Legend wrapperStyle={{ display: "none" }} />
-                  {!seriesOcultas.includes("sono") && (
-                    <Line
-                      yAxisId="esquerda"
-                      type="monotone"
-                      dataKey="sono"
-                      name="Sono (h)"
-                      stroke="#2563eb"
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                      animationDuration={1100}
-                      animationEasing="ease-out"
-                    />
-                  )}
-                  {!seriesOcultas.includes("agua") && (
-                    <Line
-                      yAxisId="esquerda"
-                      type="monotone"
-                      dataKey="agua"
-                      name="Água (L)"
-                      stroke="#06b6d4"
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                      animationDuration={1100}
-                      animationBegin={150}
-                      animationEasing="ease-out"
-                    />
-                  )}
-                  {!seriesOcultas.includes("exercicio") && (
-                    <Line
-                      yAxisId="direita"
-                      type="monotone"
-                      dataKey="exercicio"
-                      name="Exercício (min)"
-                      stroke="#f59e0b"
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                      animationDuration={1100}
-                      animationBegin={300}
-                      animationEasing="ease-out"
-                    />
-                  )}
+                  <Line
+                    type="monotone"
+                    dataKey="sono"
+                    name="Sono (h)"
+                    stroke="#2563eb"
+                    strokeWidth={2}
+                    dot={{ r: 2.5 }}
+                    activeDot={{ r: 4 }}
+                    animationDuration={1000}
+                    animationEasing="ease-out"
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="agua"
+                    name="Água (L)"
+                    stroke="#06b6d4"
+                    strokeWidth={2}
+                    dot={{ r: 2.5 }}
+                    activeDot={{ r: 4 }}
+                    animationDuration={1000}
+                    animationBegin={120}
+                    animationEasing="ease-out"
+                  />
                 </LineChart>
               </ResponsiveContainer>
-            )}
+            </div>
+
+            <div className="flex flex-row justify-around gap-2 sm:flex-col sm:justify-center">
+              <div className="flex items-center gap-1.5 text-xs">
+                <SonoIcon className="h-3.5 w-3.5 text-blue-500" />
+                <span className="text-slate-500">
+                  {mediaSono != null ? `${mediaSono.toFixed(1)}h méd.` : "-"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs">
+                <AguaIcon className="h-3.5 w-3.5 text-cyan-500" />
+                <span className="text-slate-500">
+                  {mediaAgua != null ? `${mediaAgua.toFixed(1)}L méd.` : "-"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs">
+                <ExercicioIcon className="h-3.5 w-3.5 text-amber-500" />
+                <span className="text-slate-500">{totalExercicio}min tot.</span>
+              </div>
+            </div>
           </div>
-        </motion.div>
-      </div>
+        )}
+      </motion.div>
 
       <motion.div
         variants={itemVariants}
-        className="rounded-2xl border border-blue-100/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-6"
+        className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-6"
       >
         <h3 className="font-display mb-4 text-sm font-semibold text-slate-700">
           Registros
@@ -392,6 +350,11 @@ function SaudeFisica() {
                   <span className="font-mono text-xs text-slate-400">
                     {r.data.split("-").reverse().join("/")}
                   </span>
+                  {editando?.id === r.id && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                      Editando
+                    </span>
+                  )}
                   {r.sono_horas != null && (
                     <span className="flex items-center gap-1">
                       <SonoIcon className="h-3.5 w-3.5 text-blue-500" />
@@ -414,19 +377,39 @@ function SaudeFisica() {
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemover(r.id)}
-                  aria-label="Remover registro"
-                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setEditando(r)}
+                    aria-label="Editar registro"
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemover(r.id)}
+                    aria-label="Remover registro"
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </motion.div>
             ))}
           </div>
         )}
       </motion.div>
+
+      <AnimatePresence>
+        {editando && (
+          <EditarRegistroModal
+            registro={editando}
+            onClose={() => setEditando(null)}
+            onSalvar={handleSalvarEdicao}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

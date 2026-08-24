@@ -4,12 +4,11 @@ import EditableMeta from "./EditableMeta";
 import useMetaPersistida from "../hooks/useMetaPersistida";
 
 const RAIO = 26;
-const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
 
 function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
   const [meta, setMeta] = useMetaPersistida("nexhealth:meta_exercicio", 60);
   const minutos = Math.max(0, Math.min(Number(duracao) || 0, meta));
-  const progresso = tipo && meta > 0 ? minutos / meta : 0;
+  const progresso = meta > 0 ? minutos / meta : 0;
 
   return (
     <div className="flex w-full flex-col gap-4 rounded-2xl border border-amber-100 bg-linear-to-br from-amber-50 to-orange-50 p-4 sm:p-5">
@@ -23,6 +22,7 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
               fill="none"
               stroke="#fde68a"
               strokeWidth="5"
+              pathLength="1"
             />
             <motion.circle
               cx="32"
@@ -32,10 +32,11 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
               stroke="#f59e0b"
               strokeWidth="5"
               strokeLinecap="round"
-              strokeDasharray={CIRCUNFERENCIA}
-              initial={{ strokeDashoffset: CIRCUNFERENCIA }}
+              pathLength="1"
+              strokeDasharray="1"
+              initial={{ strokeDashoffset: 1 }}
               animate={{
-                strokeDashoffset: CIRCUNFERENCIA * (1 - progresso),
+                strokeDashoffset: 1 - progresso,
               }}
               transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
             />
@@ -87,10 +88,9 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
           min="0"
           max="1440"
           placeholder="30"
-          disabled={!tipo}
           value={duracao}
           onChange={(e) => onChangeDuracao(e.target.value)}
-          className="w-16 shrink-0 bg-transparent py-2.5 text-right text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none disabled:text-slate-300"
+          className="w-16 shrink-0 bg-transparent py-2.5 text-right text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none"
         />
         <span className="shrink-0 text-xs font-medium text-amber-600/60">
           min
