@@ -54,6 +54,22 @@ const statements = [
   `CREATE INDEX IF NOT EXISTS idx_ia_mensagens_user ON ia_mensagens(user_id)`,
 ];
 
+async function ensureFisicaColumns(db) {
+  const columns = await db.all("PRAGMA table_info(saude_fisica)");
+  const existing = new Set(columns.map((column) => column.name));
+
+  const missing = [
+    ["exercicio_tipo", "TEXT"],
+    ["exercicio_min", "INTEGER"],
+  ];
+
+  for (const [name, type] of missing) {
+    if (!existing.has(name)) {
+      await db.exec(`ALTER TABLE saude_fisica ADD COLUMN ${name} ${type}`);
+    }
+  }
+}
+
 async function seedDemoUser(db) {
   await db.run(
     `INSERT OR IGNORE INTO users (id, name, email, password_hash)
@@ -66,6 +82,7 @@ async function migrate() {
   for (const statement of statements) {
     await db.exec(statement);
   }
+  await ensureFisicaColumns(db);
   await seedDemoUser(db);
   console.log("Migração concluída.");
 }
