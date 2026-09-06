@@ -4,9 +4,9 @@ import Layout from "./components/Layout";
 import CustomScrollbar from "./components/CustomScrollbar";
 import PageLoader from "./components/PageLoader";
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
 
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
 const AgendaMedica = lazy(() => import("./pages/AgendaMedica"));
 const SaudeEmocional = lazy(() => import("./pages/SaudeEmocional"));
 const SaudeFisica = lazy(() => import("./pages/SaudeFisica"));
@@ -18,8 +18,22 @@ function App() {
       <CustomScrollbar />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route
+          path="/login"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Login />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Register />
+            </Suspense>
+          }
+        />
 
         <Route element={<Layout />}>
           <Route
