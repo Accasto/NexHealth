@@ -7,4 +7,9 @@ export default defineConfig({
   optimizeDeps: {
     include: ["recharts"],
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    globals: true,
+  },
 });

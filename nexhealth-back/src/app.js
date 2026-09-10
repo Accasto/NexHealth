@@ -13,7 +13,6 @@ app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json());
 
-// Limite geral para uso normal do app (usuários logados navegando)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1000,
@@ -22,8 +21,6 @@ const apiLimiter = rateLimit({
 });
 app.use("/api", apiLimiter);
 
-// Limite mais rígido só no login, pra travar tentativas de força bruta
-// sem penalizar o restante da API
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
