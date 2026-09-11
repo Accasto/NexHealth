@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { motion, AnimatePresence } from "motion/react";
-import { Trash2, Pencil, Loader2, CalendarDays } from "lucide-react";
+import {
+  Trash2,
+  Pencil,
+  Loader2,
+  CalendarDays,
+  Activity,
+  TrendingUp,
+} from "lucide-react";
 import api from "../lib/api";
 import SonoCard from "../components/SonoCard";
 import AguaCard from "../components/AguaCard";
@@ -161,13 +168,18 @@ function SaudeFisica() {
       animate="visible"
       className="flex flex-col gap-6"
     >
-      <motion.div variants={itemVariants}>
-        <h2 className="font-display text-2xl font-bold text-slate-900">
-          Saúde Física
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Registre água, sono e exercício pra acompanhar sua evolução.
-        </p>
+      <motion.div variants={itemVariants} className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-blue-600 to-sky-400 text-white shadow-sm shadow-blue-600/30">
+          <Activity className="h-5 w-5" />
+        </span>
+        <div>
+          <h2 className="font-display text-2xl font-bold text-slate-900">
+            Saúde Física
+          </h2>
+          <p className="text-sm text-slate-500">
+            Registre água, sono e exercício pra acompanhar sua evolução.
+          </p>
+        </div>
       </motion.div>
 
       {erro && (
@@ -197,39 +209,41 @@ function SaudeFisica() {
           />
         </div>
 
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-blue-100/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:flex-row sm:items-end sm:gap-4 sm:p-5">
-          <div className="sm:w-36">
-            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-              Data
-            </label>
-            <input
-              type="date"
-              required
-              value={form.data}
-              onChange={(e) => handleChange("data", e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+        <div className="mt-4 rounded-2xl border border-white/80 bg-white/85 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-md sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+            <div className="sm:w-40">
+              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                Data
+              </label>
+              <input
+                type="date"
+                required
+                value={form.data}
+                onChange={(e) => handleChange("data", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </div>
 
-          <div className="flex-1">
-            <label className="text-xs font-medium text-slate-500">
-              Observações
-            </label>
-            <textarea
-              rows={1}
-              maxLength={500}
-              placeholder="Como você se sentiu hoje?"
-              value={form.observacoes}
-              onChange={(e) => handleChange("observacoes", e.target.value)}
-              className="mt-1 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            />
+            <div className="flex-1">
+              <label className="text-xs font-medium text-slate-500">
+                Observações
+              </label>
+              <textarea
+                rows={1}
+                maxLength={500}
+                placeholder="Como você se sentiu hoje?"
+                value={form.observacoes}
+                onChange={(e) => handleChange("observacoes", e.target.value)}
+                className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={enviando}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+            className="hover-heartbeat mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
           >
             {enviando && <Loader2 className="h-4 w-4 animate-spin" />}
             {enviando ? "Salvando..." : "Registrar"}
@@ -239,19 +253,22 @@ function SaudeFisica() {
 
       <motion.div
         variants={itemVariants}
-        className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-5"
+        className="rounded-2xl border border-white/80 bg-white/85 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-md sm:p-5"
       >
-        <h3 className="font-display mb-3 text-sm font-semibold text-slate-700">
-          Evolução
-        </h3>
+        <div className="mb-3 flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 text-blue-500" />
+          <h3 className="font-display text-sm font-semibold text-slate-700">
+            Evolução
+          </h3>
+        </div>
 
         {dadosGrafico.length === 0 ? (
           <div className="flex h-24 items-center justify-center text-sm text-slate-400">
             Sem registros ainda
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_130px]">
-            <div className="h-32 w-full">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
+            <div className="h-36 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={dadosGrafico}
@@ -300,51 +317,53 @@ function SaudeFisica() {
             </div>
 
             <div className="flex flex-row justify-around gap-2 sm:flex-col sm:justify-center">
-              <div className="flex items-center gap-1.5 text-xs">
-                <SonoIcon className="h-3.5 w-3.5 text-blue-500" />
-                <span className="text-slate-500">
+              <div className="flex items-center gap-2 rounded-xl bg-blue-50/80 px-3 py-2">
+                <SonoIcon className="h-3.5 w-3.5 shrink-0 text-blue-500" />
+                <span className="text-xs text-slate-600">
                   {mediaSono != null ? `${mediaSono.toFixed(1)}h méd.` : "-"}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs">
-                <AguaIcon className="h-3.5 w-3.5 text-cyan-500" />
-                <span className="text-slate-500">
+              <div className="flex items-center gap-2 rounded-xl bg-cyan-50/80 px-3 py-2">
+                <AguaIcon className="h-3.5 w-3.5 shrink-0 text-cyan-500" />
+                <span className="text-xs text-slate-600">
                   {mediaAgua != null ? `${mediaAgua.toFixed(1)}L méd.` : "-"}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs">
-                <ExercicioIcon className="h-3.5 w-3.5 text-amber-500" />
-                <span className="text-slate-500">{totalExercicio}min tot.</span>
+              <div className="flex items-center gap-2 rounded-xl bg-amber-50/80 px-3 py-2">
+                <ExercicioIcon className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <span className="text-xs text-slate-600">
+                  {totalExercicio}min tot.
+                </span>
               </div>
             </div>
           </div>
         )}
       </motion.div>
 
-      <motion.div
-        variants={itemVariants}
-        className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-sm sm:p-6"
-      >
-        <h3 className="font-display mb-4 text-sm font-semibold text-slate-700">
+      <motion.div variants={itemVariants}>
+        <h3 className="font-display mb-3 text-sm font-semibold text-slate-700">
           Registros
         </h3>
 
         {carregando ? (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
+          <div className="flex items-center gap-2 rounded-2xl border border-white/80 bg-white/85 px-4 py-4 text-sm text-slate-400 backdrop-blur-md">
             <Loader2 className="h-4 w-4 animate-spin" />
             Carregando...
           </div>
         ) : registros.length === 0 ? (
-          <p className="text-sm text-slate-400">Nenhum registro ainda.</p>
+          <p className="rounded-2xl border border-white/80 bg-white/85 px-4 py-4 text-sm text-slate-400 backdrop-blur-md">
+            Nenhum registro ainda.
+          </p>
         ) : (
-          <div className="flex flex-col divide-y divide-slate-100">
+          <div className="flex flex-col gap-2">
             {registros.map((r) => (
               <motion.div
                 key={r.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -2 }}
                 transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/85 px-4 py-3 shadow-sm shadow-blue-900/5 backdrop-blur-md"
               >
                 <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
                   <span className="font-mono text-xs text-slate-400">

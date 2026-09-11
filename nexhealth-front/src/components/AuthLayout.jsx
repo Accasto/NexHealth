@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
-import { HeartPulse, Moon, Droplets, ArrowLeft } from "lucide-react";
+import { Moon, Droplets, ArrowLeft } from "lucide-react";
+import Logo from "./Logo";
 
 function AuthLayout({ title, subtitle, children }) {
   return (
@@ -15,14 +16,8 @@ function AuthLayout({ title, subtitle, children }) {
           className="animate-blob-float-slower absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl"
         />
 
-        <Link
-          to="/"
-          className="hover-heartbeat relative z-10 flex items-center gap-2.5 text-white/90"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
-            <HeartPulse className="h-4.5 w-4.5" />
-          </span>
-          <span className="font-display text-lg font-bold">NexHealth</span>
+        <Link to="/" className="hover-heartbeat relative z-10">
+          <Logo size="sm" light />
         </Link>
 
         <div className="relative z-10">
@@ -72,10 +67,9 @@ function AuthLayout({ title, subtitle, children }) {
         </Link>
 
         <div className="mx-auto w-full max-w-sm">
-          <span className="font-display text-lg font-bold lg:hidden">
-            <span className="text-slate-900">Nex</span>
-            <span className="text-blue-600">Health</span>
-          </span>
+          <div className="lg:hidden">
+            <Logo size="sm" />
+          </div>
 
           <h2 className="font-display mt-4 text-2xl font-bold text-slate-900 lg:mt-0">
             {title}
