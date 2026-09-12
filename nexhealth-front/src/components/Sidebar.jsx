@@ -1,40 +1,155 @@
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  CalendarHeart,
+  Smile,
+  Activity,
+  Sparkles,
+  ChevronLeft,
+  Menu,
+  X,
+} from "lucide-react";
 import NotificationsBell from "./NotificationsBell";
+import Logo from "./Logo";
 
 const links = [
-  { to: "/agenda", label: "Agenda Médica" },
-  { to: "/emocional", label: "Saúde Emocional" },
-  { to: "/fisica", label: "Saúde Física" },
-  { to: "/ia", label: "Assistente IA" },
+  { to: "/agenda", label: "Agenda Médica", icon: CalendarHeart },
+  { to: "/emocional", label: "Saúde Emocional", icon: Smile },
+  { to: "/fisica", label: "Saúde Física", icon: Activity },
+  { to: "/ia", label: "Assistente IA", icon: Sparkles },
 ];
 
-function Sidebar() {
-  return (
-    <aside className="relative z-10 w-64 shrink-0 border-r border-slate-200 bg-white/80 p-6 backdrop-blur-sm flex flex-col gap-2">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold">
-          <span className="text-slate-900">Nex</span>
-          <span className="text-blue-600">Health</span>
-        </h1>
-        <NotificationsBell />
-      </div>
+function SidebarLinks({ collapsed, onNavigate }) {
+  const location = useLocation();
 
-      {links.map((link) => (
-        <NavLink
-          key={link.to}
-          to={link.to}
-          className={({ isActive }) =>
-            `px-4 py-2 rounded-lg font-medium ${
-              isActive
-                ? "bg-blue-500 text-white"
-                : "text-gray-600 hover:bg-gray-100"
-            }`
-          }
-        >
-          {link.label}
-        </NavLink>
-      ))}
-    </aside>
+  return (
+    <nav className="flex flex-col gap-1">
+      {links.map((link) => {
+        const isActive = location.pathname === link.to;
+        return (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            onClick={onNavigate}
+            title={collapsed ? link.label : undefined}
+            className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-colors ${
+              collapsed ? "justify-center" : ""
+            } ${isActive ? "text-white" : "text-slate-500 hover:text-slate-800"}`}
+          >
+            {isActive && (
+              <motion.span
+                layoutId="sidebar-active"
+                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-blue-600 shadow-sm shadow-blue-600/30"
+              />
+            )}
+            <link.icon className="relative z-10 h-5 w-5 shrink-0" />
+            {!collapsed && (
+              <span className="relative z-10 truncate text-sm">
+                {link.label}
+              </span>
+            )}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
+function Sidebar() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Abrir menu"
+        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur-sm md:hidden"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
+      <motion.aside
+        animate={{ width: collapsed ? 88 : 264 }}
+        transition={{ type: "spring", stiffness: 260, damping: 28 }}
+        className="relative z-10 hidden shrink-0 flex-col gap-6 overflow-hidden border-r border-slate-200/70 bg-white/70 p-4 backdrop-blur-md md:flex"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <AnimatePresence mode="wait" initial={false}>
+            {!collapsed && (
+              <motion.div
+                key="logo"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <Logo size="sm" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {!collapsed && <NotificationsBell />}
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            >
+              <motion.span
+                animate={{ rotate: collapsed ? 180 : 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </motion.span>
+            </button>
+          </div>
+        </div>
+
+        <SidebarLinks collapsed={collapsed} />
+      </motion.aside>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[2px] md:hidden"
+            />
+            <motion.aside
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-6 bg-white p-5 shadow-xl md:hidden"
+            >
+              <div className="flex items-center justify-between">
+                <Logo size="sm" />
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Fechar menu"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <SidebarLinks
+                collapsed={false}
+                onNavigate={() => setMobileOpen(false)}
+              />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 

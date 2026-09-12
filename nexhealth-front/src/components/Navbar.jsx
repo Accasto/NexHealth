@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Menu, X, Activity } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import Logo from "./Logo";
 
 const navLinks = [
   { label: "Dashboard", href: "/agenda", isRoute: true },
@@ -38,22 +39,14 @@ function Navbar() {
         }`}
         aria-label="Navegação principal"
       >
-        <a
+        <motion.a
           href="#topo"
-          className="font-display flex shrink-0 items-center gap-1.5 text-lg font-bold tracking-tight"
+          whileHover={{ scale: 1.03 }}
+          transition={{ type: "spring", stiffness: 300, damping: 15 }}
+          className="shrink-0"
         >
-          <motion.span
-            whileHover={{ scale: 1.15, rotate: -8 }}
-            transition={{ type: "spring", stiffness: 300, damping: 12 }}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white"
-          >
-            <Activity className="h-3.5 w-3.5" strokeWidth={2.4} />
-          </motion.span>
-          <span className="flex items-baseline">
-            <span className="text-slate-900">Nex</span>
-            <span className="text-blue-600">Health</span>
-          </span>
-        </a>
+          <Logo size="sm" />
+        </motion.a>
 
         <ul className="hidden items-center gap-1 md:flex">
           {navLinks.map((link) => (
