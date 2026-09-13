@@ -79,16 +79,15 @@ function Sidebar() {
       <motion.aside
         animate={{ width: collapsed ? 88 : 264 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        className="bg-grid-blue relative z-10 hidden shrink-0 flex-col gap-6 overflow-hidden p-4 md:flex"
+        className="bg-grid-blue relative z-20 hidden shrink-0 flex-col gap-6 p-4 md:flex"
       >
         <div
           aria-hidden="true"
-          className="animate-blob-float-slow pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="animate-blob-float-slower pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-sky-300/20 blur-3xl"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="animate-blob-float-slow absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+          <div className="animate-blob-float-slower absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-sky-300/20 blur-3xl" />
+        </div>
 
         <div className="relative z-10 flex items-center justify-between gap-2">
           <AnimatePresence mode="wait" initial={false}>
