@@ -3,7 +3,7 @@ import { Bell } from "lucide-react";
 
 const notificacoes = [];
 
-function NotificationsBell() {
+function NotificationsBell({ light = false }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
 
@@ -24,11 +24,19 @@ function NotificationsBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Notificações"
         aria-expanded={open}
-        className="relative flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-blue-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600"
+        className={`relative flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          light
+            ? "text-white/80 hover:bg-white/15 hover:text-white"
+            : "text-slate-400 hover:bg-slate-100 hover:text-blue-600"
+        }`}
       >
         <Bell className="h-4 w-4" />
         {notificacoes.length > 0 && (
-          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-blue-600" />
+          <span
+            className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${
+              light ? "bg-white" : "bg-blue-600"
+            }`}
+          />
         )}
       </button>
 

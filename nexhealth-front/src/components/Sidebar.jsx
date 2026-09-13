@@ -35,13 +35,17 @@ function SidebarLinks({ collapsed, onNavigate }) {
             title={collapsed ? link.label : undefined}
             className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-colors ${
               collapsed ? "justify-center" : ""
-            } ${isActive ? "text-white" : "text-slate-500 hover:text-slate-800"}`}
+            } ${
+              isActive
+                ? "text-blue-700"
+                : "text-blue-50/80 hover:bg-white/10 hover:text-white"
+            }`}
           >
             {isActive && (
               <motion.span
                 layoutId="sidebar-active"
                 transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-blue-600 shadow-sm shadow-blue-600/30"
+                className="absolute inset-0 rounded-xl bg-white shadow-sm shadow-blue-900/20"
               />
             )}
             <link.icon className="relative z-10 h-5 w-5 shrink-0" />
@@ -67,7 +71,7 @@ function Sidebar() {
         type="button"
         onClick={() => setMobileOpen(true)}
         aria-label="Abrir menu"
-        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur-sm md:hidden"
+        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-blue-600/90 text-white shadow-sm backdrop-blur-sm md:hidden"
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -75,9 +79,18 @@ function Sidebar() {
       <motion.aside
         animate={{ width: collapsed ? 88 : 264 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        className="relative z-10 hidden shrink-0 flex-col gap-6 overflow-hidden border-r border-slate-200/70 bg-white/70 p-4 backdrop-blur-md md:flex"
+        className="bg-grid-blue relative z-10 hidden shrink-0 flex-col gap-6 overflow-hidden p-4 md:flex"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div
+          aria-hidden="true"
+          className="animate-blob-float-slow pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="animate-blob-float-slower pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-sky-300/20 blur-3xl"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <AnimatePresence mode="wait" initial={false}>
             {!collapsed && (
               <motion.div
@@ -87,18 +100,18 @@ function Sidebar() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <Logo size="sm" />
+                <Logo size="sm" light />
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="flex shrink-0 items-center gap-1">
-            {!collapsed && <NotificationsBell />}
+            {!collapsed && <NotificationsBell light />}
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-blue-50/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               <motion.span
                 animate={{ rotate: collapsed ? 180 : 0 }}
@@ -110,7 +123,9 @@ function Sidebar() {
           </div>
         </div>
 
-        <SidebarLinks collapsed={collapsed} />
+        <div className="relative z-10">
+          <SidebarLinks collapsed={collapsed} />
+        </div>
       </motion.aside>
 
       <AnimatePresence>
@@ -128,23 +143,25 @@ function Sidebar() {
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-6 bg-white p-5 shadow-xl md:hidden"
+              className="bg-grid-blue fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-6 p-5 shadow-xl md:hidden"
             >
-              <div className="flex items-center justify-between">
-                <Logo size="sm" />
+              <div className="relative z-10 flex items-center justify-between">
+                <Logo size="sm" light />
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Fechar menu"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-blue-50/80 hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <SidebarLinks
-                collapsed={false}
-                onNavigate={() => setMobileOpen(false)}
-              />
+              <div className="relative z-10">
+                <SidebarLinks
+                  collapsed={false}
+                  onNavigate={() => setMobileOpen(false)}
+                />
+              </div>
             </motion.aside>
           </>
         )}
