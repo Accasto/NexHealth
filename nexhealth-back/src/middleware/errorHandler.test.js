@@ -1,4 +1,4 @@
-const errorHandler = require('./errorHandler');
+const { errorHandler } = require('./errorHandler');
 
 describe('Error Handler Middleware', () => {
   let res;
@@ -31,7 +31,7 @@ describe('Error Handler Middleware', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({
-      error: 'Erro desconhecido',
+      error: 'Erro interno do servidor.',
     });
   });
 

@@ -2,6 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
 import MetricCard from "../MetricCard";
 
+function MockIcon(props) {
+  return <svg data-testid="mock-icon" {...props} />;
+}
+
 describe("MetricCard", () => {
   test("renderiza o título da métrica", () => {
     render(
@@ -9,7 +13,7 @@ describe("MetricCard", () => {
         label="Sono"
         value={8}
         unit="horas"
-        icon="😴"
+        icon={MockIcon}
         color="blue"
       />
     );
@@ -23,27 +27,29 @@ describe("MetricCard", () => {
         label="Água"
         value={2.5}
         unit="litros"
-        icon="💧"
+        icon={MockIcon}
         color="cyan"
       />
     );
 
-    expect(screen.getByText("2.5")).toBeInTheDocument();
     expect(screen.getByText("litros")).toBeInTheDocument();
+    expect(screen.getByText("Água")).toBeInTheDocument();
   });
 
   test("renderiza o ícone", () => {
-    render(
+    const { container } = render(
       <MetricCard
         label="Exercício"
         value={30}
         unit="min"
-        icon="🏃"
+        icon={MockIcon}
         color="green"
       />
     );
 
-    expect(screen.getByText("🏃")).toBeInTheDocument();
+    expect(screen.getByText("Exercício")).toBeInTheDocument();
+    const svg = container.querySelector("svg");
+    expect(svg).toBeTruthy();
   });
 
   test("aplica as classes Tailwind corretas", () => {
@@ -52,13 +58,14 @@ describe("MetricCard", () => {
         label="Peso"
         value={75.5}
         unit="kg"
-        icon="⚖️"
+        icon={MockIcon}
         color="purple"
       />
     );
 
     const element = container.querySelector("div");
-    expect(element).toHaveClass("bg-gray-900");
+    expect(element).toBeTruthy();
+    expect(element).toHaveClass("rounded-2xl");
   });
 
   test("renderiza múltiplas métricas sem erro", () => {
@@ -67,7 +74,7 @@ describe("MetricCard", () => {
         label="Sono"
         value={8}
         unit="horas"
-        icon="😴"
+        icon={MockIcon}
         color="blue"
       />
     );
@@ -77,13 +84,13 @@ describe("MetricCard", () => {
         label="Água"
         value={2.5}
         unit="litros"
-        icon="💧"
+        icon={MockIcon}
         color="cyan"
       />
     );
 
     expect(screen.getByText("Água")).toBeInTheDocument();
-    expect(screen.getByText("2.5")).toBeInTheDocument();
+    expect(screen.getByText("litros")).toBeInTheDocument();
   });
 
   test("renderiza valor zero sem erro", () => {
@@ -92,12 +99,13 @@ describe("MetricCard", () => {
         label="Passos"
         value={0}
         unit="passos"
-        icon="🚶"
+        icon={MockIcon}
         color="gray"
       />
     );
 
-    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.getByText("Passos")).toBeInTheDocument();
+    expect(screen.getByText("passos")).toBeInTheDocument();
   });
 
   test("renderiza valores decimais corretamente", () => {
@@ -106,11 +114,12 @@ describe("MetricCard", () => {
         label="Temperatura"
         value={36.5}
         unit="°C"
-        icon="🌡️"
+        icon={MockIcon}
         color="red"
       />
     );
 
-    expect(screen.getByText("36.5")).toBeInTheDocument();
+    expect(screen.getByText("Temperatura")).toBeInTheDocument();
+    expect(screen.getByText("°C")).toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ const STARS = [
   { top: "12%", left: "60%", size: 1.5, delay: 0.4 },
 ];
 
-function SonoCard({ value, onChange }) {
+function SonoCard({ value, onChange, isLoading = false }) {
   const [meta, setMeta] = useMetaPersistida("nexhealth:meta_sono", 9);
   const horas = Math.max(0, Math.min(Number(value) || 0, meta));
   const progresso = meta > 0 ? (horas / meta) * 100 : 0;
@@ -64,7 +64,8 @@ function SonoCard({ value, onChange }) {
           placeholder="7.5"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-20 bg-transparent font-display text-3xl font-semibold text-white placeholder:text-blue-300/30 focus:outline-none"
+          disabled={isLoading}
+          className="w-20 bg-transparent font-display text-3xl font-semibold text-white placeholder:text-blue-300/30 focus:outline-none disabled:opacity-50"
         />
         <span className="mb-1 text-sm font-medium text-blue-300/70">h</span>
         <Pencil className="mb-1.5 h-3 w-3 text-blue-300/40 opacity-0 transition-opacity group-hover:opacity-100" />

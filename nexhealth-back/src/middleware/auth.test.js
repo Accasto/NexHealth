@@ -25,7 +25,7 @@ describe('Auth Middleware', () => {
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({
-      error: 'Token não fornecido',
+      error: 'Token não informado.',
     });
     expect(next).not.toHaveBeenCalled();
   });
@@ -42,45 +42,45 @@ describe('Auth Middleware', () => {
   test('retorna 401 quando token é inválido', () => {
     req.headers.authorization = 'Bearer token_invalido';
     verifyToken.mockImplementation(() => {
-      throw new Error('Token inválido');
+      throw new Error('Token inválido ou expirado.');
     });
 
     authGuard(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({
-      error: 'Token inválido',
+      error: 'Token inválido ou expirado.',
     });
     expect(next).not.toHaveBeenCalled();
   });
 
   test('chama next com user setado quando token é válido', () => {
-    const payload = { sub: 1, email: 'test@test.com' };
+    const payload = { sub: 1, name: 'Test User', email: 'test@test.com' };
     req.headers.authorization = 'Bearer token_valido';
     verifyToken.mockReturnValue(payload);
 
     authGuard(req, res, next);
 
     expect(next).toHaveBeenCalled();
-    expect(req.user).toEqual(payload);
+    expect(req.user).toEqual({ id: 1, name: 'Test User', email: 'test@test.com' });
     expect(res.status).not.toHaveBeenCalled();
   });
 
   test('extrai token corretamente do header Authorization', () => {
-    const payload = { sub: 42, email: 'user@example.com' };
+    const payload = { sub: 42, name: 'Test', email: 'user@example.com' };
     req.headers.authorization = 'Bearer abc123def456';
     verifyToken.mockReturnValue(payload);
 
     authGuard(req, res, next);
 
     expect(verifyToken).toHaveBeenCalledWith('abc123def456');
-    expect(req.user.sub).toBe(42);
+    expect(req.user.id).toBe(42);
     expect(next).toHaveBeenCalled();
   });
 
   test('trata Authorization header case-insensitive', () => {
-    const payload = { sub: 1, email: 'test@test.com' };
-    req.headers.Authorization = 'Bearer token123'; // Maiúscula
+    const payload = { sub: 1, name: 'Test', email: 'test@test.com' };
+    req.headers.authorization = 'Bearer token123';
     verifyToken.mockReturnValue(payload);
 
     authGuard(req, res, next);

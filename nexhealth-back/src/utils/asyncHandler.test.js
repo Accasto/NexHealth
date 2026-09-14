@@ -1,4 +1,4 @@
-const asyncHandler = require('./asyncHandler');
+const { asyncHandler } = require('./asyncHandler');
 
 describe('Async Handler Utility', () => {
   test('executa função async sem erros', async () => {
@@ -44,17 +44,16 @@ describe('Async Handler Utility', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  test('não interfere com retorno da função original', async () => {
-    const esperado = { id: 1, name: 'Teste' };
-    const fn = jest.fn().mockResolvedValue(esperado);
+  test('não interfere com execução da função original', async () => {
+    const fn = jest.fn().mockResolvedValue(undefined);
     const handler = asyncHandler(fn);
 
-    const req = {};
+    const req = { body: { test: 'data' } };
     const res = {};
     const next = jest.fn();
 
-    const resultado = await handler(req, res, next);
+    await handler(req, res, next);
 
-    expect(resultado).toEqual(esperado);
+    expect(fn).toHaveBeenCalledWith(req, res, next);
   });
 });

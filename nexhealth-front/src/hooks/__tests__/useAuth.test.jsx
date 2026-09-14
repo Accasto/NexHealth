@@ -1,4 +1,4 @@
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { describe, test, expect, beforeEach, vi } from "vitest";
 import useAuth from "../useAuth";
 import { AuthContext } from "../../context/AuthContext";

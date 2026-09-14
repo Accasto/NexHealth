@@ -82,7 +82,7 @@ describe("SonoCard", () => {
   });
 
   test("renderiza unidade de horas", () => {
-    render(
+    const { container } = render(
       <SonoCard
         value={8}
         onChange={vi.fn()}
@@ -90,6 +90,6 @@ describe("SonoCard", () => {
       />
     );
 
-    expect(screen.getByText(/horas|h/i)).toBeInTheDocument();
+    expect(container.textContent).toMatch(/horas dormidas/i);
   });
 });
