@@ -26,8 +26,9 @@ function AuthLayout({ title, subtitle, children }) {
             Monitoramento em tempo real
           </span>
 
-          <h1 className="font-display animate-fade-up mt-6 max-w-sm text-3xl font-semibold leading-tight text-white [animation-delay:80ms]">
-            Cuidar da saúde é rotina, não deveria ser emergência
+          <h1 className="animate-fade-up mt-6 max-w-sm text-4xl font-cursive-elegant font-light leading-[0.95] text-white [animation-delay:80ms]">
+            Cuidar da saúde é rotina,
+            não deveria ser emergência
           </h1>
           <p className="animate-fade-up mt-4 max-w-sm text-sm leading-relaxed text-blue-50 [animation-delay:160ms]">
             Agenda, sintomas, corpo e mente em um só lugar, com uma IA que

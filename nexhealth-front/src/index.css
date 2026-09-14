@@ -1,9 +1,12 @@
+@import url("https://fonts.googleapis.com/css2?family=Tangerine:wght@400;700&family=Great+Vibes&family=Allura&display=swap");
 @import "tailwindcss";
 
 @theme {
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
   --font-body: "Inter", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-cursive: "Tangerine", cursive;
+  --font-cursive-elegant: "Great Vibes", cursive;
 
   --animate-live-pulse: live-pulse 2s ease-in-out infinite;
   --animate-fade-up: fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -69,6 +72,16 @@ body {
   &:hover {
     animation: heartbeat 0.7s ease-in-out;
   }
+}
+
+@utility font-cursive {
+  font-family: var(--font-cursive);
+  font-weight: 400;
+}
+
+@utility font-cursive-elegant {
+  font-family: var(--font-cursive-elegant);
+  font-weight: 400;
 }
 
 @keyframes live-pulse {

@@ -56,8 +56,9 @@ function Home() {
                   Monitoramento em tempo real
                 </span>
 
-                <h1 className="font-display animate-fade-up mt-6 text-4xl font-semibold leading-[1.1] text-white [animation-delay:80ms] sm:text-5xl lg:text-6xl">
-                  Cuidar da saúde é rotina, não deveria ser emergência
+                <h1 className="animate-fade-up mt-6 text-6xl font-cursive-elegant font-light leading-[0.9] text-white [animation-delay:80ms] sm:text-7xl lg:text-8xl">
+                  Cuidar da saúde é rotina,
+                  não deveria ser emergência
                 </h1>
 
                 <p className="animate-fade-up mt-6 max-w-lg text-base leading-relaxed text-blue-50 [animation-delay:160ms] sm:text-lg">
