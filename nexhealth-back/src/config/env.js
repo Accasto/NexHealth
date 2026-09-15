@@ -23,7 +23,10 @@ const env = {
   dbPath:
     process.env.DB_PATH ||
     path.join(__dirname, "..", "..", "data", "nexhealth.db"),
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  corsOrigin: (process.env.CORS_ORIGIN || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   geminiApiKey: process.env.GEMINI_API_KEY || "",
 };
 
