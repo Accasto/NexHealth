@@ -39,7 +39,7 @@ function Register() {
     setEnviando(true);
     try {
       await register(name, email, password);
-      navigate("/agenda");
+      navigate("/fisica", { replace: true });
     } catch (err) {
       setErro(err.message);
     } finally {

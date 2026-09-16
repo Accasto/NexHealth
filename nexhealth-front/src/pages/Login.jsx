@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -8,6 +8,8 @@ import AuthLayout from "../components/AuthLayout";
 function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const destino = location.state?.from || "/fisica";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -20,7 +22,7 @@ function Login() {
     setEnviando(true);
     try {
       await login(email, password);
-      navigate("/agenda");
+      navigate(destino, { replace: true });
     } catch (err) {
       setErro(err.message);
     } finally {

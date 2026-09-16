@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   CalendarHeart,
@@ -9,9 +9,11 @@ import {
   ChevronLeft,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import NotificationsBell from "./NotificationsBell";
 import Logo from "./Logo";
+import { useAuth } from "../hooks/useAuth";
 
 const links = [
   { to: "/agenda", label: "Agenda Médica", icon: CalendarHeart },
@@ -58,6 +60,38 @@ function SidebarLinks({ collapsed, onNavigate }) {
         );
       })}
     </nav>
+  );
+}
+
+function SidebarFooter({ collapsed, onNavigate }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    if (onNavigate) onNavigate();
+    logout();
+    navigate("/login", { replace: true });
+  }
+
+  return (
+    <div className="mt-auto border-t border-white/15 pt-3">
+      {!collapsed && user && (
+        <p className="truncate px-3 pb-2 text-xs text-blue-50/70">
+          {user.name}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={handleLogout}
+        title={collapsed ? "Sair" : undefined}
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-blue-50/80 transition-colors hover:bg-white/10 hover:text-white ${
+          collapsed ? "justify-center" : ""
+        }`}
+      >
+        <LogOut className="h-5 w-5 shrink-0" />
+        {!collapsed && <span className="truncate text-sm">Sair</span>}
+      </button>
+    </div>
   );
 }
 
@@ -125,6 +159,10 @@ function Sidebar() {
         <div className="relative z-10">
           <SidebarLinks collapsed={collapsed} />
         </div>
+
+        <div className="relative z-10 mt-auto">
+          <SidebarFooter collapsed={collapsed} />
+        </div>
       </motion.aside>
 
       <AnimatePresence>
@@ -157,6 +195,13 @@ function Sidebar() {
               </div>
               <div className="relative z-10">
                 <SidebarLinks
+                  collapsed={false}
+                  onNavigate={() => setMobileOpen(false)}
+                />
+              </div>
+
+              <div className="relative z-10 mt-auto">
+                <SidebarFooter
                   collapsed={false}
                   onNavigate={() => setMobileOpen(false)}
                 />

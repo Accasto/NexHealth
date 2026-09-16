@@ -16,6 +16,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // sessão expirada ou token inválido: limpa e manda pro login
+    if (error.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    }
+
     const mensagem =
       error.response?.data?.error || "Não foi possível completar a requisição.";
     return Promise.reject(new Error(mensagem));

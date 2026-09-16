@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import CustomScrollbar from "./components/CustomScrollbar";
 import PageLoader from "./components/PageLoader";
+import ProtectedRoute from "./components/ProtectedRoute";
+import GuestRoute from "./components/GuestRoute";
 import Home from "./pages/Home";
 
 const Login = lazy(() => import("./pages/Login"));
@@ -18,56 +20,61 @@ function App() {
       <CustomScrollbar />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route
-          path="/login"
-          element={
-            <Suspense fallback={<PageLoader />}>
-              <Login />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <Suspense fallback={<PageLoader />}>
-              <Register />
-            </Suspense>
-          }
-        />
 
-        <Route element={<Layout />}>
+        <Route element={<GuestRoute />}>
           <Route
-            path="/agenda"
+            path="/login"
             element={
               <Suspense fallback={<PageLoader />}>
-                <AgendaMedica />
+                <Login />
               </Suspense>
             }
           />
           <Route
-            path="/emocional"
+            path="/register"
             element={
               <Suspense fallback={<PageLoader />}>
-                <SaudeEmocional />
+                <Register />
               </Suspense>
             }
           />
-          <Route
-            path="/fisica"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <SaudeFisica />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/ia"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <AssistenteIA />
-              </Suspense>
-            }
-          />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Layout />}>
+            <Route
+              path="/agenda"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AgendaMedica />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/emocional"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <SaudeEmocional />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/fisica"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <SaudeFisica />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/ia"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <AssistenteIA />
+                </Suspense>
+              }
+            />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>
