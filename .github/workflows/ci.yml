@@ -12,6 +12,28 @@ jobs:
     defaults:
       run:
         working-directory: nexhealth-back
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexhealth
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      NODE_ENV: test
+      JWT_SECRET: ci-secret-apenas-para-testes
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: nexhealth
+      DB_USER: postgres
+      DB_PASSWORD: postgres
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

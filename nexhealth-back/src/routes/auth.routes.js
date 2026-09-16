@@ -12,8 +12,8 @@ router.post(
     body("name").trim().notEmpty().withMessage("name é obrigatório."),
     body("email").isEmail().withMessage("email inválido."),
     body("password")
-      .isLength({ min: 6 })
-      .withMessage("password deve ter pelo menos 6 caracteres."),
+      .isLength({ min: 8 })
+      .withMessage("password deve ter pelo menos 8 caracteres."),
   ],
   validate,
   registrar,

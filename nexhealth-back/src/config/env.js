@@ -1,4 +1,3 @@
-const path = require("path");
 require("dotenv").config({ quiet: true });
 
 function required(name, fallback) {
@@ -20,9 +19,13 @@ const env = {
     isProduction ? undefined : "dev-secret-troque-em-producao",
   ),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
-  dbPath:
-    process.env.DB_PATH ||
-    path.join(__dirname, "..", "..", "data", "nexhealth.db"),
+  db: {
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT) || 5432,
+    database: process.env.DB_NAME || "nexhealth",
+    user: process.env.DB_USER || "postgres",
+    password: process.env.DB_PASSWORD || "",
+  },
   corsOrigin: (process.env.CORS_ORIGIN || "http://localhost:5173")
     .split(",")
     .map((origin) => origin.trim())

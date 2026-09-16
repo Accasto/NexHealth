@@ -1,29 +1,36 @@
-process.env.DB_PATH = require("path").join(
-  __dirname,
-  "..",
-  "..",
-  "..",
-  "data",
-  "test.db",
-);
-
-const fs = require("fs");
 const request = require("supertest");
 
-if (fs.existsSync(process.env.DB_PATH)) {
-  fs.unlinkSync(process.env.DB_PATH);
-}
-
+const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
 
+let token;
+
+function autenticado(req) {
+  return req.set("Authorization", `Bearer ${token}`);
+}
+
 beforeAll(async () => {
   await migrate();
+  await pool.query(
+    "TRUNCATE saude_fisica, tentativas_login, users RESTART IDENTITY CASCADE",
+  );
+
+  const registro = await request(app).post("/api/auth/register").send({
+    name: "Dono dos Registros",
+    email: "fisica@nexhealth.com",
+    password: "SenhaForte1!",
+  });
+  token = registro.body.token;
+});
+
+afterAll(async () => {
+  await pool.end();
 });
 
 describe("POST /api/fisica", () => {
   test("cria um registro com dados válidos", async () => {
-    const resposta = await request(app).post("/api/fisica").send({
+    const resposta = await autenticado(request(app).post("/api/fisica")).send({
       data: "2026-08-15",
       sono_horas: 7.5,
       agua_litros: 1.8,
@@ -32,12 +39,21 @@ describe("POST /api/fisica", () => {
     });
 
     expect(resposta.status).toBe(201);
-    expect(resposta.body.sono_horas).toBe(7.5);
+    expect(Number(resposta.body.sono_horas)).toBe(7.5);
     expect(resposta.body.exercicio_tipo).toBe("Corrida");
   });
 
-  test("rejeita sono_horas fora do intervalo permitido", async () => {
+  test("rejeita requisição sem token", async () => {
     const resposta = await request(app).post("/api/fisica").send({
+      data: "2026-08-15",
+      sono_horas: 7,
+    });
+
+    expect(resposta.status).toBe(401);
+  });
+
+  test("rejeita sono_horas fora do intervalo permitido", async () => {
+    const resposta = await autenticado(request(app).post("/api/fisica")).send({
       data: "2026-08-15",
       sono_horas: 30,
     });
@@ -47,7 +63,7 @@ describe("POST /api/fisica", () => {
   });
 
   test("rejeita requisição sem o campo data", async () => {
-    const resposta = await request(app).post("/api/fisica").send({
+    const resposta = await autenticado(request(app).post("/api/fisica")).send({
       sono_horas: 7,
     });
 
@@ -57,7 +73,7 @@ describe("POST /api/fisica", () => {
 
 describe("GET /api/fisica", () => {
   test("lista os registros existentes", async () => {
-    const resposta = await request(app).get("/api/fisica");
+    const resposta = await autenticado(request(app).get("/api/fisica"));
 
     expect(resposta.status).toBe(200);
     expect(Array.isArray(resposta.body)).toBe(true);
@@ -69,7 +85,7 @@ describe("PATCH /api/fisica/:id", () => {
   let registroId;
 
   beforeAll(async () => {
-    const criado = await request(app).post("/api/fisica").send({
+    const criado = await autenticado(request(app).post("/api/fisica")).send({
       data: "2026-08-16",
       sono_horas: 6,
       agua_litros: 1,
@@ -78,19 +94,19 @@ describe("PATCH /api/fisica/:id", () => {
   });
 
   test("atualiza só o campo enviado, preservando o resto", async () => {
-    const resposta = await request(app)
-      .patch(`/api/fisica/${registroId}`)
-      .send({ agua_litros: 2.5 });
+    const resposta = await autenticado(
+      request(app).patch(`/api/fisica/${registroId}`),
+    ).send({ agua_litros: 2.5 });
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.agua_litros).toBe(2.5);
-    expect(resposta.body.sono_horas).toBe(6);
+    expect(Number(resposta.body.agua_litros)).toBe(2.5);
+    expect(Number(resposta.body.sono_horas)).toBe(6);
   });
 
   test("retorna 404 para um id que não existe", async () => {
-    const resposta = await request(app)
-      .patch("/api/fisica/999999")
-      .send({ agua_litros: 1 });
+    const resposta = await autenticado(
+      request(app).patch("/api/fisica/999999"),
+    ).send({ agua_litros: 1 });
 
     expect(resposta.status).toBe(404);
   });
@@ -98,15 +114,17 @@ describe("PATCH /api/fisica/:id", () => {
 
 describe("DELETE /api/fisica/:id", () => {
   test("remove um registro existente", async () => {
-    const criado = await request(app).post("/api/fisica").send({
+    const criado = await autenticado(request(app).post("/api/fisica")).send({
       data: "2026-08-17",
       sono_horas: 8,
     });
 
-    const remocao = await request(app).delete(`/api/fisica/${criado.body.id}`);
+    const remocao = await autenticado(
+      request(app).delete(`/api/fisica/${criado.body.id}`),
+    );
     expect(remocao.status).toBe(204);
 
-    const listagem = await request(app).get("/api/fisica");
+    const listagem = await autenticado(request(app).get("/api/fisica"));
     const aindaExiste = listagem.body.some((r) => r.id === criado.body.id);
     expect(aindaExiste).toBe(false);
   });

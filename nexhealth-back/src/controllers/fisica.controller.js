@@ -1,7 +1,6 @@
-const { getDb } = require("../db/connection");
+const { pool } = require("../db/connection");
 const { asyncHandler } = require("../utils/asyncHandler");
 
-const DEMO_USER_ID = 1;
 const CAMPOS = [
   "data",
   "sono_horas",
@@ -14,12 +13,11 @@ const CAMPOS = [
 ];
 
 const listar = asyncHandler(async (req, res) => {
-  const db = await getDb();
-  const registros = await db.all(
-    "SELECT * FROM saude_fisica WHERE user_id = ? ORDER BY data DESC",
-    DEMO_USER_ID,
+  const resultado = await pool.query(
+    "SELECT * FROM saude_fisica WHERE user_id = $1 ORDER BY data DESC",
+    [req.user.id],
   );
-  res.json(registros);
+  res.json(resultado.rows);
 });
 
 const criar = asyncHandler(async (req, res) => {
@@ -34,37 +32,33 @@ const criar = asyncHandler(async (req, res) => {
     observacoes,
   } = req.body;
 
-  const db = await getDb();
-  const result = await db.run(
+  const resultado = await pool.query(
     `INSERT INTO saude_fisica
       (user_id, data, sono_horas, agua_litros, passos, peso_kg, exercicio_tipo, exercicio_min, observacoes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    DEMO_USER_ID,
-    data,
-    sono_horas ?? null,
-    agua_litros ?? null,
-    passos ?? null,
-    peso_kg ?? null,
-    exercicio_tipo ?? null,
-    exercicio_min ?? null,
-    observacoes ?? null,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING *`,
+    [
+      req.user.id,
+      data,
+      sono_horas ?? null,
+      agua_litros ?? null,
+      passos ?? null,
+      peso_kg ?? null,
+      exercicio_tipo ?? null,
+      exercicio_min ?? null,
+      observacoes ?? null,
+    ],
   );
 
-  const registro = await db.get(
-    "SELECT * FROM saude_fisica WHERE id = ?",
-    result.lastID,
-  );
-
-  res.status(201).json(registro);
+  res.status(201).json(resultado.rows[0]);
 });
 
 const atualizar = asyncHandler(async (req, res) => {
-  const db = await getDb();
-  const existente = await db.get(
-    "SELECT * FROM saude_fisica WHERE id = ? AND user_id = ?",
-    req.params.id,
-    DEMO_USER_ID,
+  const existenteRes = await pool.query(
+    "SELECT * FROM saude_fisica WHERE id = $1 AND user_id = $2",
+    [req.params.id, req.user.id],
   );
+  const existente = existenteRes.rows[0];
 
   if (!existente) {
     return res.status(404).json({ error: "Registro não encontrado." });
@@ -72,47 +66,46 @@ const atualizar = asyncHandler(async (req, res) => {
 
   const atualizado = {};
   for (const campo of CAMPOS) {
-    atualizado[campo] =
-      req.body[campo] !== undefined ? req.body[campo] : existente[campo];
+    atualizado[campo] = req.body[campo] !== undefined ? req.body[campo] : existente[campo];
   }
 
-  await db.run(
+  const resultado = await pool.query(
     `UPDATE saude_fisica SET
-      data = ?, sono_horas = ?, agua_litros = ?, passos = ?, peso_kg = ?,
-      exercicio_tipo = ?, exercicio_min = ?, observacoes = ?
-     WHERE id = ?`,
-    atualizado.data,
-    atualizado.sono_horas,
-    atualizado.agua_litros,
-    atualizado.passos,
-    atualizado.peso_kg,
-    atualizado.exercicio_tipo,
-    atualizado.exercicio_min,
-    atualizado.observacoes,
-    req.params.id,
+      data = $1, sono_horas = $2, agua_litros = $3, passos = $4, peso_kg = $5,
+      exercicio_tipo = $6, exercicio_min = $7, observacoes = $8
+     WHERE id = $9 AND user_id = $10
+     RETURNING *`,
+    [
+      atualizado.data,
+      atualizado.sono_horas,
+      atualizado.agua_litros,
+      atualizado.passos,
+      atualizado.peso_kg,
+      atualizado.exercicio_tipo,
+      atualizado.exercicio_min,
+      atualizado.observacoes,
+      req.params.id,
+      req.user.id,
+    ],
   );
 
-  const registro = await db.get(
-    "SELECT * FROM saude_fisica WHERE id = ?",
-    req.params.id,
-  );
-
-  res.json(registro);
+  res.json(resultado.rows[0]);
 });
 
 const remover = asyncHandler(async (req, res) => {
-  const db = await getDb();
-  const registro = await db.get(
-    "SELECT id FROM saude_fisica WHERE id = ? AND user_id = ?",
-    req.params.id,
-    DEMO_USER_ID,
+  const existente = await pool.query(
+    "SELECT id FROM saude_fisica WHERE id = $1 AND user_id = $2",
+    [req.params.id, req.user.id],
   );
 
-  if (!registro) {
+  if (existente.rows.length === 0) {
     return res.status(404).json({ error: "Registro não encontrado." });
   }
 
-  await db.run("DELETE FROM saude_fisica WHERE id = ?", req.params.id);
+  await pool.query("DELETE FROM saude_fisica WHERE id = $1 AND user_id = $2", [
+    req.params.id,
+    req.user.id,
+  ]);
   res.status(204).send();
 });
 

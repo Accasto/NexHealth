@@ -1,6 +1,7 @@
 const { Router } = require("express");
 const { body, param } = require("express-validator");
 const { validate } = require("../middleware/validate");
+const { authGuard } = require("../middleware/auth");
 const {
   listar,
   criar,
@@ -9,6 +10,8 @@ const {
 } = require("../controllers/fisica.controller");
 
 const router = Router();
+
+router.use(authGuard);
 
 const validacoesCampos = [
   body("sono_horas")
