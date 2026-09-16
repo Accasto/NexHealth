@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: nexhealth-back/package-lock.json
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Run Tests
         run: npm test
@@ -68,7 +68,7 @@ jobs:
           cache-dependency-path: nexhealth-front/package-lock.json
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Lint
         run: npm run lint
