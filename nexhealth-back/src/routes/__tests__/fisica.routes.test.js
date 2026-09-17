@@ -41,6 +41,7 @@ describe("POST /api/fisica", () => {
     });
 
     expect(resposta.status).toBe(201);
+    expect(resposta.body.data).toBe("2026-08-15");
     expect(Number(resposta.body.sono_horas)).toBe(7.5);
     expect(resposta.body.exercicio_tipo).toBe("Corrida");
   });
