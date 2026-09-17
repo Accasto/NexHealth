@@ -9,6 +9,8 @@ import Home from "./pages/Home";
 
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
+const EsqueciSenha = lazy(() => import("./pages/EsqueciSenha"));
+const RedefinirSenha = lazy(() => import("./pages/RedefinirSenha"));
 const AgendaMedica = lazy(() => import("./pages/AgendaMedica"));
 const SaudeEmocional = lazy(() => import("./pages/SaudeEmocional"));
 const SaudeFisica = lazy(() => import("./pages/SaudeFisica"));
@@ -36,6 +38,22 @@ function App() {
             element={
               <Suspense fallback={<PageLoader />}>
                 <Register />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/esqueci-senha"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <EsqueciSenha />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/redefinir-senha"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <RedefinirSenha />
               </Suspense>
             }
           />

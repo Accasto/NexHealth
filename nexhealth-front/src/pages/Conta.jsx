@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ShieldCheck, Download, KeyRound, Trash2, Loader2 } from "lucide-react";
+import { ShieldCheck, Download, Mail, KeyRound, Trash2, Loader2 } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 
@@ -19,8 +19,10 @@ const itemVariants = {
 };
 
 function Conta() {
-  const { user, logout } = useAuth();
+  const { user, logout, atualizarUsuario } = useAuth();
 
+  const [senhaEmail, setSenhaEmail] = useState("");
+  const [novoEmail, setNovoEmail] = useState("");
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [senhaExclusao, setSenhaExclusao] = useState("");
@@ -28,6 +30,26 @@ function Conta() {
 
   const [carregando, setCarregando] = useState(null);
   const [aviso, setAviso] = useState(null);
+
+  async function trocarEmail(e) {
+    e.preventDefault();
+    setCarregando("email");
+    setAviso(null);
+    try {
+      const { data } = await api.patch("/conta/email", {
+        senhaAtual: senhaEmail,
+        novoEmail,
+      });
+      atualizarUsuario({ email: data.user.email });
+      setSenhaEmail("");
+      setNovoEmail("");
+      setAviso({ tipo: "ok", texto: "E-mail atualizado com sucesso." });
+    } catch (e) {
+      setAviso({ tipo: "erro", texto: e.message });
+    } finally {
+      setCarregando(null);
+    }
+  }
 
   async function baixarDados() {
     setCarregando("exportar");
@@ -156,6 +178,59 @@ function Conta() {
 
       <motion.form
         variants={itemVariants}
+        onSubmit={trocarEmail}
+        className="rounded-2xl border border-white/80 bg-white/85 p-5 shadow-sm shadow-blue-900/5 backdrop-blur-md"
+      >
+        <div className="flex items-center gap-2">
+          <Mail className="h-4 w-4 text-blue-500" />
+          <h3 className="font-display text-sm font-semibold text-slate-700">
+            Alterar e-mail
+          </h3>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="text-xs font-medium text-slate-500">
+              Novo e-mail
+            </label>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={novoEmail}
+              onChange={(e) => setNovoEmail(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-500">
+              Confirme sua senha
+            </label>
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={senhaEmail}
+              onChange={(e) => setSenhaEmail(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={carregando === "email"}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+        >
+          {carregando === "email" && (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          )}
+          Salvar novo e-mail
+        </button>
+      </motion.form>
+
+      <motion.form
+        variants={itemVariants}
         onSubmit={trocarSenha}
         className="rounded-2xl border border-white/80 bg-white/85 p-5 shadow-sm shadow-blue-900/5 backdrop-blur-md"
       >
@@ -196,7 +271,7 @@ function Conta() {
         </div>
 
         <p className="mt-2 text-xs text-slate-400">
-          Mínimo de 8 caracteres, com maiúscula, minúscula, número e símbolo.
+          6 a 16 caracteres, com maiúscula, minúscula, número e símbolo.
         </p>
 
         <button

@@ -11,7 +11,8 @@ services:
       - "${DB_PORT}:5432"
     volumes:
       - nexhealth_data:/var/lib/postgresql/data
-      - ./database.sql:/docker-entrypoint-initdb.d/database.sql
+      - ./init-test-db.sql:/docker-entrypoint-initdb.d/00-init-test-db.sql
+      - ./database.sql:/docker-entrypoint-initdb.d/01-database.sql
 
 volumes:
   nexhealth_data:

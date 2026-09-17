@@ -16,7 +16,7 @@ pool
   .connect()
   .then((client) => {
     client.release();
-    console.log("✅ NexHealth conectado ao PostgreSQL!");
+    console.log("Conectou no Postgre");
   })
   .catch((err) => console.error("❌ Erro ao conectar ao banco:", err.message));
 

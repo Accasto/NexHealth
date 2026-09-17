@@ -63,6 +63,24 @@ CREATE TABLE IF NOT EXISTS ia_mensagens (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS reset_senha_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL,
+    expira_em TIMESTAMPTZ NOT NULL,
+    usado BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS alimentacao (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    data DATE NOT NULL,
+    refeicao VARCHAR(30) NOT NULL,
+    descricao TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_tentativas_login_user ON tentativas_login (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_agenda_user ON agenda (user_id);
@@ -72,3 +90,7 @@ CREATE INDEX IF NOT EXISTS idx_saude_fisica_user ON saude_fisica (user_id);
 CREATE INDEX IF NOT EXISTS idx_saude_emocional_user ON saude_emocional (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_ia_mensagens_user ON ia_mensagens (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON reset_senha_tokens (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_alimentacao_user ON alimentacao (user_id);

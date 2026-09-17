@@ -31,6 +31,7 @@ const env = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   geminiApiKey: process.env.GEMINI_API_KEY || "",
+  frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
 };
 
 module.exports = env;

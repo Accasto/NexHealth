@@ -58,8 +58,14 @@ function AuthProvider({ children }) {
     setUser(null);
   }
 
+  function atualizarUsuario(dadosParciais) {
+    setUser((atual) => (atual ? { ...atual, ...dadosParciais } : atual));
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, atualizarUsuario }}
+    >
       {children}
     </AuthContext.Provider>
   );

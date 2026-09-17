@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   CalendarHeart,
@@ -115,7 +115,7 @@ function Sidebar() {
       <motion.aside
         animate={{ width: collapsed ? 88 : 264 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        className="bg-grid-blue relative z-20 hidden shrink-0 flex-col gap-6 p-4 md:flex"
+        className="bg-grid-blue relative z-20 hidden shrink-0 flex-col gap-6 overflow-y-auto p-4 md:sticky md:top-0 md:flex md:h-screen"
       >
         <div
           aria-hidden="true"
@@ -135,7 +135,9 @@ function Sidebar() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <Logo size="sm" light />
+                <Link to="/" aria-label="Ir para a página inicial">
+                  <Logo size="sm" light />
+                </Link>
               </motion.div>
             )}
           </AnimatePresence>
@@ -185,7 +187,13 @@ function Sidebar() {
               className="bg-grid-blue fixed inset-y-0 left-0 z-40 flex w-72 flex-col gap-6 p-5 shadow-xl md:hidden"
             >
               <div className="relative z-10 flex items-center justify-between">
-                <Logo size="sm" light />
+                <Link
+                  to="/"
+                  aria-label="Ir para a página inicial"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Logo size="sm" light />
+                </Link>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}

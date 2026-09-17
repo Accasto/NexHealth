@@ -109,4 +109,43 @@ const alterarSenha = asyncHandler(async (req, res) => {
     res.json({ mensagem: "Senha alterada com sucesso." });
 });
 
-module.exports = { exportarDados, excluirConta, alterarSenha };
+const alterarEmail = asyncHandler(async (req, res) => {
+    const userId = req.user.id;
+    const { senhaAtual, novoEmail } = req.body;
+    const emailNormalizado = novoEmail.trim().toLowerCase();
+
+    const resultado = await pool.query(
+        "SELECT password_hash FROM users WHERE id = $1",
+        [userId],
+    );
+
+    if (resultado.rows.length === 0) {
+        return res.status(404).json({ error: "Conta não encontrada." });
+    }
+
+    const senhaValida = await bcrypt.compare(
+        senhaAtual,
+        resultado.rows[0].password_hash,
+    );
+
+    if (!senhaValida) {
+        return res.status(401).json({ error: "Senha incorreta." });
+    }
+
+    const emailExiste = await pool.query(
+        "SELECT id FROM users WHERE email = $1 AND id != $2",
+        [emailNormalizado, userId],
+    );
+    if (emailExiste.rows.length > 0) {
+        return res.status(409).json({ error: "Já existe uma conta com esse e-mail." });
+    }
+
+    const atualizado = await pool.query(
+        "UPDATE users SET email = $1 WHERE id = $2 RETURNING id, name, email",
+        [emailNormalizado, userId],
+    );
+
+    res.json({ mensagem: "E-mail atualizado com sucesso.", user: atualizado.rows[0] });
+});
+
+module.exports = { exportarDados, excluirConta, alterarSenha, alterarEmail };

@@ -8,10 +8,9 @@ function sanitizarInput(valor) {
     .substring(0, 255);
 }
 
-// Exigências: 8+ caracteres, maiúscula, minúscula, número, símbolo
 function validarSenhaForte(senha) {
   if (!senha || typeof senha !== "string") return false;
-  if (senha.length < 8) return false;
+  if (senha.length < 6 || senha.length > 16) return false;
 
   const temMaiuscula = /[A-Z]/.test(senha);
   const temMinuscula = /[a-z]/.test(senha);
@@ -22,10 +21,9 @@ function validarSenhaForte(senha) {
 }
 
 function obterErroSenhaFraca() {
-  return "A senha deve ter 8+ caracteres, com maiúscula, minúscula, número e símbolo (!@#$%^&*).";
+  return "A senha deve ter entre 6 e 16 caracteres, com maiúscula, minúscula, número e símbolo (!@#$%^&*).";
 }
 
-// Verifica se a conta está bloqueada; desbloqueia sozinho se o tempo já passou
 async function verificarBloqueio(userId) {
   const resultado = await pool.query(
     "SELECT bloqueado, bloqueado_ate FROM users WHERE id = $1",

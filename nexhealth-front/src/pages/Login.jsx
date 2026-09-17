@@ -66,7 +66,15 @@ function Login() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-slate-500">Senha</label>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-slate-500">Senha</label>
+            <Link
+              to="/esqueci-senha"
+              className="text-xs font-medium text-blue-600 hover:text-blue-700"
+            >
+              Esqueceu a senha?
+            </Link>
+          </div>
           <div className="mt-1 flex items-center gap-2 rounded-lg border border-slate-200 px-3 transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
             <Lock className="h-4 w-4 shrink-0 text-slate-400" />
             <input

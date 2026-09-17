@@ -1,3 +1,5 @@
+process.env.DB_NAME = process.env.DB_NAME_TEST || "nexhealth_test";
+
 const request = require("supertest");
 
 const { pool } = require("../../db/connection");

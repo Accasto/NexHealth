@@ -6,7 +6,6 @@ async function migrate() {
   const sqlPath = path.join(__dirname, "..", "..", "database.sql");
   const sql = fs.readFileSync(sqlPath, "utf8");
   await pool.query(sql);
-  console.log("Migração concluída.");
 }
 
 if (require.main === module) {

@@ -8,12 +8,14 @@ import {
   CalendarDays,
   Activity,
   TrendingUp,
+  UtensilsCrossed,
 } from "lucide-react";
 import api from "../lib/api";
 import SonoCard from "../components/SonoCard";
 import AguaCard from "../components/AguaCard";
 import ExercicioCard from "../components/ExercicioCard";
 import EditarRegistroModal from "../components/EditarRegistroModal";
+import AlimentacaoTab from "../components/AlimentacaoTab";
 import {
   SonoIcon,
   AguaIcon,
@@ -60,6 +62,7 @@ const itemVariants = {
 };
 
 function SaudeFisica() {
+  const [aba, setAba] = useState("fisica");
   const [registros, setRegistros] = useState([]);
   const [form, setForm] = useState(camposIniciais);
   const [carregando, setCarregando] = useState(true);
@@ -182,6 +185,40 @@ function SaudeFisica() {
         </div>
       </motion.div>
 
+      <motion.div
+        variants={itemVariants}
+        className="inline-flex w-fit rounded-xl border border-white/80 bg-white/85 p-1 shadow-sm shadow-blue-900/5 backdrop-blur-md"
+      >
+        <button
+          type="button"
+          onClick={() => setAba("fisica")}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+            aba === "fisica"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          <Activity className="h-4 w-4" />
+          Física
+        </button>
+        <button
+          type="button"
+          onClick={() => setAba("alimentacao")}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+            aba === "alimentacao"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          <UtensilsCrossed className="h-4 w-4" />
+          Alimentação
+        </button>
+      </motion.div>
+
+      {aba === "alimentacao" ? (
+        <AlimentacaoTab />
+      ) : (
+        <>
       {erro && (
         <motion.div
           variants={itemVariants}
@@ -429,6 +466,8 @@ function SaudeFisica() {
           />
         )}
       </AnimatePresence>
+        </>
+      )}
     </motion.div>
   );
 }
