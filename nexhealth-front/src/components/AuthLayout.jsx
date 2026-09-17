@@ -21,16 +21,15 @@ function AuthLayout({ title, subtitle, children }) {
         </Link>
 
         <div className="relative z-10">
-          <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 font-mono text-xs text-blue-50 backdrop-blur-sm">
+          <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 font-mono text-sm text-blue-50 backdrop-blur-sm">
             <span className="animate-live-pulse h-1.5 w-1.5 rounded-full bg-white" />
             Monitoramento em tempo real
           </span>
 
-          <h1 className="animate-fade-up mt-6 max-w-sm text-4xl font-cursive-elegant font-light leading-[0.95] text-white [animation-delay:80ms]">
-            Cuidar da saúde é rotina,
-            não deveria ser emergência
+          <h1 className="animate-fade-up mt-6 max-w-md text-5xl font-cursive-elegant font-light leading-[1.05] text-white [animation-delay:80ms] lg:text-6xl">
+            Cuidar da saúde é rotina, não deveria ser emergência
           </h1>
-          <p className="animate-fade-up mt-4 max-w-sm text-sm leading-relaxed text-blue-50 [animation-delay:160ms]">
+          <p className="animate-fade-up mt-5 max-w-sm text-base leading-relaxed text-blue-50 [animation-delay:160ms]">
             Agenda, sintomas, corpo e mente em um só lugar, com uma IA que
             orienta sem nunca diagnosticar.
           </p>

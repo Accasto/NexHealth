@@ -3,8 +3,11 @@ import Sidebar from "./Sidebar";
 
 function Layout() {
   return (
-    <div className="relative flex min-h-screen overflow-hidden bg-linear-to-br from-blue-50 via-white to-sky-50">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
+    <div className="relative flex min-h-screen bg-linear-to-br from-blue-50 via-white to-sky-50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
         <div className="bg-grid-blue-faint absolute inset-0" />
         <div className="animate-blob-float-slow absolute -left-40 -top-40 h-112 w-md rounded-full bg-blue-200/40 blur-3xl" />
         <div className="animate-blob-float-slower absolute -right-40 top-1/4 h-96 w-96 rounded-full bg-sky-200/35 blur-3xl" />
