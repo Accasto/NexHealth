@@ -6,6 +6,7 @@ import {
   Smile,
   Activity,
   Sparkles,
+  ShieldCheck,
   ChevronLeft,
   Menu,
   X,
@@ -20,6 +21,7 @@ const links = [
   { to: "/emocional", label: "Saúde Emocional", icon: Smile },
   { to: "/fisica", label: "Saúde Física", icon: Activity },
   { to: "/ia", label: "Assistente IA", icon: Sparkles },
+  { to: "/conta", label: "Conta e privacidade", icon: ShieldCheck },
 ];
 
 function SidebarLinks({ collapsed, onNavigate }) {

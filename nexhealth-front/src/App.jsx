@@ -13,6 +13,7 @@ const AgendaMedica = lazy(() => import("./pages/AgendaMedica"));
 const SaudeEmocional = lazy(() => import("./pages/SaudeEmocional"));
 const SaudeFisica = lazy(() => import("./pages/SaudeFisica"));
 const AssistenteIA = lazy(() => import("./pages/AssistenteIA"));
+const Conta = lazy(() => import("./pages/Conta"));
 
 function App() {
   return (
@@ -71,6 +72,14 @@ function App() {
               element={
                 <Suspense fallback={<PageLoader />}>
                   <AssistenteIA />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/conta"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Conta />
                 </Suspense>
               }
             />

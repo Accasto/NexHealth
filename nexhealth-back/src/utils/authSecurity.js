@@ -84,10 +84,22 @@ async function registrarTentativaLogin(userId, email, sucesso, ipAddress) {
   }
 }
 
+const DIAS_RETENCAO_TENTATIVAS = 90;
+
+async function purgarTentativasAntigas() {
+  const resultado = await pool.query(
+    `DELETE FROM tentativas_login
+     WHERE created_at < NOW() - INTERVAL '${DIAS_RETENCAO_TENTATIVAS} days'`,
+  );
+  return resultado.rowCount;
+}
+
 module.exports = {
   sanitizarInput,
   validarSenhaForte,
   obterErroSenhaFraca,
   verificarBloqueio,
   registrarTentativaLogin,
+  purgarTentativasAntigas,
+  DIAS_RETENCAO_TENTATIVAS,
 };

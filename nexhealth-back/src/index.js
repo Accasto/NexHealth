@@ -3,9 +3,15 @@ const { Server } = require("socket.io");
 const app = require("./app");
 const env = require("./config/env");
 const { migrate } = require("./db/migrate");
+const { purgarTentativasAntigas } = require("./utils/authSecurity");
 
 async function start() {
     await migrate();
+
+    const removidos = await purgarTentativasAntigas();
+    if (removidos > 0) {
+        console.log(`Retencao: ${removidos} registro(s) antigo(s) de tentativa de login removido(s).`);
+    }
 
     const server = http.createServer(app);
     const io = new Server(server, {

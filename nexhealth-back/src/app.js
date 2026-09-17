@@ -6,6 +6,7 @@ const env = require("./config/env");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const fisicaRoutes = require("./routes/fisica.routes");
 const authRoutes = require("./routes/auth.routes");
+const contaRoutes = require("./routes/conta.routes");
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/fisica", fisicaRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/conta", contaRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
