@@ -16,7 +16,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: nexhealth
+          POSTGRES_DB: nexhealth_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
@@ -31,7 +31,8 @@ jobs:
       JWT_SECRET: ci-secret-apenas-para-testes
       DB_HOST: localhost
       DB_PORT: 5432
-      DB_NAME: nexhealth
+      DB_NAME: nexhealth_test
+      DB_NAME_TEST: nexhealth_test
       DB_USER: postgres
       DB_PASSWORD: postgres
     steps:
