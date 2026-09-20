@@ -1,7 +1,11 @@
-import { createContext, useEffect, useState } from "react";
-import api, { TOKEN_KEY } from "../lib/api";
+import { useEffect, useState } from "react";
+import api, { TOKEN_KEY, REFRESH_TOKEN_KEY } from "../lib/api";
+import AuthContext from "./AuthContextObject";
 
-const AuthContext = createContext(null);
+function guardarTokens(data) {
+  localStorage.setItem(TOKEN_KEY, data.accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+}
 
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -22,6 +26,7 @@ function AuthProvider({ children }) {
         if (active) setUser(data.user);
       } catch {
         localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(REFRESH_TOKEN_KEY);
         if (active) setUser(null);
       } finally {
         if (active) setLoading(false);
@@ -37,7 +42,7 @@ function AuthProvider({ children }) {
 
   async function login(email, password) {
     const { data } = await api.post("/auth/login", { email, password });
-    localStorage.setItem(TOKEN_KEY, data.token);
+    guardarTokens(data);
     setUser(data.user);
     return data.user;
   }
@@ -48,13 +53,18 @@ function AuthProvider({ children }) {
       email,
       password,
     });
-    localStorage.setItem(TOKEN_KEY, data.token);
+    guardarTokens(data);
     setUser(data.user);
     return data.user;
   }
 
-  function logout() {
+  async function logout() {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (refreshToken) {
+      await api.post("/auth/logout", { refreshToken }).catch(() => null);
+    }
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     setUser(null);
   }
 
@@ -71,4 +81,4 @@ function AuthProvider({ children }) {
   );
 }
 
-export { AuthProvider, AuthContext };
+export { AuthProvider };

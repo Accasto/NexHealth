@@ -27,10 +27,8 @@ describe('Validation Middleware', () => {
 
     const middleware = validate;
 
-    // Simular que não há erros
     req = { body: { email: 'test@test.com' } };
     
-    // Usar validationResult real com body vazio
     expect(() => {
       const result = validationResult(req);
       if (result.isEmpty()) {
@@ -50,7 +48,6 @@ describe('Validation Middleware', () => {
       array: jest.fn().mockReturnValue([erro]),
     };
 
-    // Simular middleware validate
     const mockValidate = (req, res, next) => {
       if (!mockResult.isEmpty()) {
         return res.status(400).json({

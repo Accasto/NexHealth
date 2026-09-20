@@ -1,33 +1,28 @@
 const { Router } = require("express");
 const { body } = require("express-validator");
-const rateLimit = require("express-rate-limit");
 const { validate } = require("../middleware/validate");
 const { authGuard } = require("../middleware/auth");
+const { limiterSensivel } = require("../middleware/rateLimiters");
 const {
   registrar,
   login,
   me,
+  refresh,
+  logout,
   esqueciSenha,
   redefinirSenha,
 } = require("../controllers/auth.controller");
 
 const router = Router();
 
-const limiterSensivel = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." },
-});
-
 router.post(
   "/register",
   limiterSensivel,
   [
-    body("name").trim().notEmpty().withMessage("name é obrigatório."),
-    body("email").isEmail().withMessage("email inválido."),
+    body("name").isString().trim().notEmpty().withMessage("name é obrigatório."),
+    body("email").isString().isEmail().withMessage("email inválido."),
     body("password")
+      .isString()
       .isLength({ min: 6, max: 16 })
       .withMessage("password deve ter entre 6 e 16 caracteres."),
   ],
@@ -37,9 +32,10 @@ router.post(
 
 router.post(
   "/login",
+  limiterSensivel,
   [
-    body("email").isEmail().withMessage("email inválido."),
-    body("password").notEmpty().withMessage("password é obrigatório."),
+    body("email").isString().isEmail().withMessage("email inválido."),
+    body("password").isString().notEmpty().withMessage("password é obrigatório."),
   ],
   validate,
   login,
@@ -48,7 +44,7 @@ router.post(
 router.post(
   "/esqueci-senha",
   limiterSensivel,
-  [body("email").isEmail().withMessage("email inválido.")],
+  [body("email").isString().isEmail().withMessage("email inválido.")],
   validate,
   esqueciSenha,
 );
@@ -57,8 +53,9 @@ router.post(
   "/redefinir-senha",
   limiterSensivel,
   [
-    body("token").notEmpty().withMessage("token é obrigatório."),
+    body("token").isString().notEmpty().withMessage("token é obrigatório."),
     body("novaSenha")
+      .isString()
       .isLength({ min: 6, max: 16 })
       .withMessage("novaSenha deve ter entre 6 e 16 caracteres."),
   ],
@@ -67,5 +64,15 @@ router.post(
 );
 
 router.get("/me", authGuard, me);
+
+router.post(
+  "/refresh",
+  limiterSensivel,
+  [body("refreshToken").isString().notEmpty().withMessage("refreshToken é obrigatório.")],
+  validate,
+  refresh,
+);
+
+router.post("/logout", authGuard, logout);
 
 module.exports = router;

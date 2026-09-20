@@ -10,7 +10,14 @@ const {
   obterErroSenhaFraca,
   verificarBloqueio,
   registrarTentativaLogin,
+  emitirRefreshToken,
+  rotacionarRefreshToken,
+  revogarRefreshToken,
+  revogarTodosRefreshTokens,
+  BCRYPT_ROUNDS,
 } = require("../utils/authSecurity");
+
+const HASH_TEMPO_CONSTANTE = bcrypt.hashSync("comparacao-de-tempo-constante", BCRYPT_ROUNDS);
 
 const registrar = asyncHandler(async (req, res) => {
   const name = sanitizarInput(req.body.name);
@@ -26,16 +33,17 @@ const registrar = asyncHandler(async (req, res) => {
     return res.status(409).json({ error: "Já existe uma conta com esse e-mail." });
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   const resultado = await pool.query(
     "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email",
     [name, email, passwordHash],
   );
 
   const user = resultado.rows[0];
-  const token = signToken(user);
+  const accessToken = signToken(user);
+  const refreshToken = await emitirRefreshToken(user.id);
 
-  res.status(201).json({ user, token });
+  res.status(201).json({ user, accessToken, refreshToken });
 });
 
 const login = asyncHandler(async (req, res) => {
@@ -45,6 +53,7 @@ const login = asyncHandler(async (req, res) => {
 
   const resultado = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
   if (resultado.rows.length === 0) {
+    await bcrypt.compare(password || "", HASH_TEMPO_CONSTANTE);
     await registrarTentativaLogin(null, email, false, ipAddress);
     return res.status(401).json({ error: "E-mail ou senha inválidos." });
   }
@@ -66,13 +75,34 @@ const login = asyncHandler(async (req, res) => {
   await registrarTentativaLogin(row.id, email, true, ipAddress);
 
   const user = { id: row.id, name: row.name, email: row.email };
-  const token = signToken(user);
+  const accessToken = signToken(user);
+  const refreshToken = await emitirRefreshToken(user.id);
 
-  res.json({ user, token });
+  res.json({ user, accessToken, refreshToken });
 });
 
 const me = asyncHandler(async (req, res) => {
   res.json({ user: req.user });
+});
+
+const refresh = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.body;
+
+  const resultado = await rotacionarRefreshToken(refreshToken);
+  if (!resultado) {
+    return res.status(401).json({ error: "Sessão expirada. Faça login novamente." });
+  }
+
+  const accessToken = signToken(resultado.user);
+  res.json({ user: resultado.user, accessToken, refreshToken: resultado.refreshToken });
+});
+
+const logout = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.body;
+  if (refreshToken) {
+    await revogarRefreshToken(refreshToken);
+  }
+  res.status(204).send();
 });
 
 const esqueciSenha = asyncHandler(async (req, res) => {
@@ -97,7 +127,6 @@ const esqueciSenha = asyncHandler(async (req, res) => {
   );
 
   const link = `${env.frontendUrl}/redefinir-senha?token=${tokenPlano}`;
-  
   console.log(`Link de recuperação de senha para ${email}: ${link}`);
 
   res.json(MENSAGEM_PADRAO);
@@ -112,8 +141,10 @@ const redefinirSenha = asyncHandler(async (req, res) => {
 
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const resultado = await pool.query(
-    `SELECT id, user_id FROM reset_senha_tokens
-     WHERE token_hash = $1 AND usado = FALSE AND expira_em > NOW()`,
+    `UPDATE reset_senha_tokens
+     SET usado = TRUE
+     WHERE token_hash = $1 AND usado = FALSE AND expira_em > NOW()
+     RETURNING user_id`,
     [tokenHash],
   );
 
@@ -121,16 +152,24 @@ const redefinirSenha = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Link inválido ou expirado. Solicite um novo." });
   }
 
-  const { id: tokenId, user_id: userId } = resultado.rows[0];
-  const novoHash = await bcrypt.hash(novaSenha, 12);
+  const { user_id: userId } = resultado.rows[0];
+  const novoHash = await bcrypt.hash(novaSenha, BCRYPT_ROUNDS);
 
   await pool.query(
     "UPDATE users SET password_hash = $1, tentativas_falhas = 0, bloqueado = FALSE, bloqueado_ate = NULL WHERE id = $2",
     [novoHash, userId],
   );
-  await pool.query("UPDATE reset_senha_tokens SET usado = TRUE WHERE id = $1", [tokenId]);
+  await revogarTodosRefreshTokens(userId);
 
   res.json({ mensagem: "Senha redefinida com sucesso." });
 });
 
-module.exports = { registrar, login, me, esqueciSenha, redefinirSenha };
+module.exports = {
+  registrar,
+  login,
+  me,
+  refresh,
+  logout,
+  esqueciSenha,
+  redefinirSenha,
+};

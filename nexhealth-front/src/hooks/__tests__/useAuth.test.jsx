@@ -1,9 +1,8 @@
 import { renderHook } from "@testing-library/react";
 import { describe, test, expect, beforeEach, vi } from "vitest";
 import useAuth from "../useAuth";
-import { AuthContext } from "../../context/AuthContext";
+import AuthContext from "../../context/AuthContextObject";
 
-// Mock da AuthContext
 const mockAuthContext = {
   user: null,
   token: null,
@@ -53,7 +52,6 @@ describe("useAuth", () => {
   });
 
   test("lança erro quando usado fora de AuthProvider", () => {
-    // Suprimir erro de console
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(() => {

@@ -2,6 +2,7 @@ const { Router } = require("express");
 const { body } = require("express-validator");
 const { validate } = require("../middleware/validate");
 const { authGuard } = require("../middleware/auth");
+const { limiterSensivel } = require("../middleware/rateLimiters");
 const {
     exportarDados,
     excluirConta,
@@ -17,9 +18,10 @@ router.get("/dados", exportarDados);
 
 router.patch(
     "/email",
+    limiterSensivel,
     [
-        body("senhaAtual").notEmpty().withMessage("senhaAtual é obrigatória."),
-        body("novoEmail").isEmail().withMessage("novoEmail inválido."),
+        body("senhaAtual").isString().notEmpty().withMessage("senhaAtual é obrigatória."),
+        body("novoEmail").isString().isEmail().withMessage("novoEmail inválido."),
     ],
     validate,
     alterarEmail,
@@ -27,9 +29,10 @@ router.patch(
 
 router.patch(
     "/senha",
+    limiterSensivel,
     [
-        body("senhaAtual").notEmpty().withMessage("senhaAtual é obrigatória."),
-        body("novaSenha").notEmpty().withMessage("novaSenha é obrigatória."),
+        body("senhaAtual").isString().notEmpty().withMessage("senhaAtual é obrigatória."),
+        body("novaSenha").isString().notEmpty().withMessage("novaSenha é obrigatória."),
     ],
     validate,
     alterarSenha,
@@ -37,7 +40,8 @@ router.patch(
 
 router.delete(
     "/",
-    [body("password").notEmpty().withMessage("password é obrigatório.")],
+    limiterSensivel,
+    [body("password").isString().notEmpty().withMessage("password é obrigatório.")],
     validate,
     excluirConta,
 );

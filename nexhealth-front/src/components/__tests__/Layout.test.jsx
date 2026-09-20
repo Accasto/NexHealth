@@ -14,10 +14,6 @@ describe("Layout", () => {
         <Layout />
       </MemoryRouter>,
     );
-
-    // o wrapper raiz é o ancestral direto da sidebar: se ele (ou qualquer
-    // outro ancestral) tiver overflow-hidden, a sidebar para de "grudar"
-    // no topo e passa a rolar junto com a página inteira
     const wrapperRaiz = container.firstChild;
     expect(wrapperRaiz.className).not.toMatch(/\boverflow-hidden\b/);
   });

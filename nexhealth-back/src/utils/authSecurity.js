@@ -1,23 +1,28 @@
+const crypto = require("crypto");
 const { pool } = require("../db/connection");
+const env = require("../config/env");
+
+const MINUTOS_BLOQUEIO = 15;
+const TENTATIVAS_MAXIMAS = 5;
+const DIAS_RETENCAO_TENTATIVAS = 90;
+const BCRYPT_ROUNDS = 12;
+const REGEX_SIMBOLO = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/;
 
 function sanitizarInput(valor) {
   if (typeof valor !== "string") return valor;
-  return valor
-    .trim()
-    .replace(/[<>"']/g, "")
-    .substring(0, 255);
+  return valor.trim().substring(0, 255);
 }
 
 function validarSenhaForte(senha) {
   if (!senha || typeof senha !== "string") return false;
   if (senha.length < 6 || senha.length > 16) return false;
 
-  const temMaiuscula = /[A-Z]/.test(senha);
-  const temMinuscula = /[a-z]/.test(senha);
-  const temNumero = /\d/.test(senha);
-  const temSimbolo = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(senha);
-
-  return temMaiuscula && temMinuscula && temNumero && temSimbolo;
+  return (
+    /[A-Z]/.test(senha) &&
+    /[a-z]/.test(senha) &&
+    /\d/.test(senha) &&
+    REGEX_SIMBOLO.test(senha)
+  );
 }
 
 function obterErroSenhaFraca() {
@@ -36,7 +41,7 @@ async function verificarBloqueio(userId) {
     return { bloqueado: true, bloqueado_ate };
   }
 
-  if (bloqueado && new Date(bloqueado_ate) <= new Date()) {
+  if (bloqueado) {
     await pool.query(
       "UPDATE users SET bloqueado = FALSE, bloqueado_ate = NULL, tentativas_falhas = 0 WHERE id = $1",
       [userId],
@@ -46,7 +51,6 @@ async function verificarBloqueio(userId) {
   return { bloqueado: false };
 }
 
-// Registra a tentativa e bloqueia por 15 minutos após 5 falhas seguidas
 async function registrarTentativaLogin(userId, email, sucesso, ipAddress) {
   await pool.query(
     `INSERT INTO tentativas_login (user_id, email, ip_address, sucesso)
@@ -54,21 +58,18 @@ async function registrarTentativaLogin(userId, email, sucesso, ipAddress) {
     [userId, email, ipAddress, sucesso],
   );
 
-  if (!userId) return; // usuário nem existe, nada a bloquear
+  if (!userId) return;
 
   if (!sucesso) {
-    await pool.query(
-      "UPDATE users SET tentativas_falhas = tentativas_falhas + 1, ultima_tentativa = NOW() WHERE id = $1",
-      [userId],
-    );
-
     const resultado = await pool.query(
-      "SELECT tentativas_falhas FROM users WHERE id = $1",
+      `UPDATE users SET tentativas_falhas = tentativas_falhas + 1, ultima_tentativa = NOW()
+       WHERE id = $1
+       RETURNING tentativas_falhas`,
       [userId],
     );
 
-    if (resultado.rows[0].tentativas_falhas >= 5) {
-      const bloqueadoAte = new Date(Date.now() + 15 * 60 * 1000);
+    if (resultado.rows[0].tentativas_falhas >= TENTATIVAS_MAXIMAS) {
+      const bloqueadoAte = new Date(Date.now() + MINUTOS_BLOQUEIO * 60 * 1000);
       await pool.query(
         "UPDATE users SET bloqueado = TRUE, bloqueado_ate = $1 WHERE id = $2",
         [bloqueadoAte, userId],
@@ -82,14 +83,78 @@ async function registrarTentativaLogin(userId, email, sucesso, ipAddress) {
   }
 }
 
-const DIAS_RETENCAO_TENTATIVAS = 90;
-
 async function purgarTentativasAntigas() {
   const resultado = await pool.query(
     `DELETE FROM tentativas_login
      WHERE created_at < NOW() - INTERVAL '${DIAS_RETENCAO_TENTATIVAS} days'`,
   );
   return resultado.rowCount;
+}
+
+function hashToken(tokenPlano) {
+  return crypto.createHash("sha256").update(tokenPlano).digest("hex");
+}
+
+async function emitirRefreshToken(userId) {
+  const tokenPlano = crypto.randomBytes(40).toString("hex");
+  const expiraEm = new Date(Date.now() + env.refreshTokenDias * 24 * 60 * 60 * 1000);
+
+  await pool.query(
+    "INSERT INTO refresh_tokens (user_id, token_hash, expira_em) VALUES ($1, $2, $3)",
+    [userId, hashToken(tokenPlano), expiraEm],
+  );
+
+  return tokenPlano;
+}
+
+async function rotacionarRefreshToken(tokenPlano) {
+  const tokenHash = hashToken(tokenPlano);
+
+  const resultado = await pool.query(
+    `SELECT rt.id, rt.user_id, u.name, u.email
+     FROM refresh_tokens rt
+     JOIN users u ON u.id = rt.user_id
+     WHERE rt.token_hash = $1 AND rt.revogado = FALSE AND rt.expira_em > NOW()`,
+    [tokenHash],
+  );
+
+  if (resultado.rows.length === 0) return null;
+
+  const { id: tokenId, user_id: userId, name, email } = resultado.rows[0];
+
+  await pool.query("UPDATE refresh_tokens SET revogado = TRUE WHERE id = $1", [tokenId]);
+  const novoTokenPlano = await emitirRefreshToken(userId);
+
+  return { user: { id: userId, name, email }, refreshToken: novoTokenPlano };
+}
+
+async function revogarRefreshToken(tokenPlano) {
+  await pool.query(
+    "UPDATE refresh_tokens SET revogado = TRUE WHERE token_hash = $1",
+    [hashToken(tokenPlano)],
+  );
+}
+
+async function purgarRefreshTokensAntigos() {
+  const resultado = await pool.query(
+    "DELETE FROM refresh_tokens WHERE revogado = TRUE OR expira_em < NOW()",
+  );
+  return resultado.rowCount;
+}
+
+async function revogarTodosRefreshTokens(userId) {
+  await pool.query(
+    "UPDATE refresh_tokens SET revogado = TRUE WHERE user_id = $1 AND revogado = FALSE",
+    [userId],
+  );
+}
+
+async function buscarUsuarioComSenha(userId) {
+  const resultado = await pool.query(
+    "SELECT password_hash FROM users WHERE id = $1",
+    [userId],
+  );
+  return resultado.rows[0] || null;
 }
 
 module.exports = {
@@ -100,4 +165,11 @@ module.exports = {
   registrarTentativaLogin,
   purgarTentativasAntigas,
   DIAS_RETENCAO_TENTATIVAS,
+  BCRYPT_ROUNDS,
+  emitirRefreshToken,
+  rotacionarRefreshToken,
+  revogarRefreshToken,
+  revogarTodosRefreshTokens,
+  purgarRefreshTokensAntigos,
+  buscarUsuarioComSenha,
 };

@@ -21,7 +21,7 @@ beforeAll(async () => {
         password: SENHA,
     });
 
-    token = registro.body.token;
+    token = registro.body.accessToken;
     userId = registro.body.user.id;
 
     await request(app)
@@ -92,7 +92,7 @@ describe("PATCH /api/conta/senha", () => {
         });
 
         expect(login.status).toBe(200);
-        token = login.body.token;
+        token = login.body.accessToken;
     });
 });
 

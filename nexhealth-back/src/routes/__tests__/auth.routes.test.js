@@ -27,7 +27,7 @@ describe("POST /api/auth/register", () => {
 
     expect(resposta.status).toBe(201);
     expect(resposta.body.user.email).toBe("teste@nexhealth.com");
-    expect(resposta.body.token).toBeDefined();
+    expect(resposta.body.accessToken).toBeDefined();
   });
 
   test("rejeita senha fraca", async () => {
@@ -59,7 +59,7 @@ describe("POST /api/auth/login", () => {
     });
 
     expect(resposta.status).toBe(200);
-    expect(resposta.body.token).toBeDefined();
+    expect(resposta.body.accessToken).toBeDefined();
   });
 
   test("rejeita senha errada", async () => {
@@ -89,7 +89,7 @@ describe("GET /api/auth/me", () => {
       email: "teste@nexhealth.com",
       password: SENHA,
     });
-    token = login.body.token;
+    token = login.body.accessToken;
   });
 
   test("retorna os dados do usuário com token válido", async () => {

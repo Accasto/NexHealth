@@ -81,6 +81,15 @@ CREATE TABLE IF NOT EXISTS alimentacao (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    revogado BOOLEAN NOT NULL DEFAULT FALSE,
+    expira_em TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_tentativas_login_user ON tentativas_login (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_agenda_user ON agenda (user_id);
@@ -94,3 +103,5 @@ CREATE INDEX IF NOT EXISTS idx_ia_mensagens_user ON ia_mensagens (user_id);
 CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON reset_senha_tokens (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_alimentacao_user ON alimentacao (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens (user_id);

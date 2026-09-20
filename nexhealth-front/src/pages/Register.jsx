@@ -106,10 +106,11 @@ function Register() {
               type={mostrarSenha ? "text" : "password"}
               required
               minLength={6}
+              maxLength={16}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="mínimo 6 caracteres"
+              placeholder="crie uma senha"
               className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 placeholder:text-slate-300 focus:outline-none"
             />
             <button
@@ -125,6 +126,9 @@ function Register() {
               )}
             </button>
           </div>
+          <p className="mt-1.5 text-xs text-slate-400">
+            6 a 16 caracteres, com maiúscula, minúscula, número e símbolo.
+          </p>
         </div>
 
         <div>

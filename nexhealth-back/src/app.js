@@ -11,6 +11,10 @@ const contaRoutes = require("./routes/conta.routes");
 
 const app = express();
 
+if (env.isProduction) {
+  app.set("trust proxy", 1);
+}
+
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigin, credentials: true }));
 app.use(express.json());
@@ -22,15 +26,6 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 });
 app.use("/api", apiLimiter);
-
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Muitas tentativas de login. Tente novamente mais tarde." },
-});
-app.use("/api/auth/login", loginLimiter);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", ambiente: env.nodeEnv });

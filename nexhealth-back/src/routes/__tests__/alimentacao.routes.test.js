@@ -23,7 +23,7 @@ beforeAll(async () => {
     email: "alimentacao@nexhealth.com",
     password: "SenhaForte1!",
   });
-  token = registro.body.token;
+  token = registro.body.accessToken;
 });
 
 afterAll(async () => {

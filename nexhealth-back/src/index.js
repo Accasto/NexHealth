@@ -3,15 +3,23 @@ const { Server } = require("socket.io");
 const app = require("./app");
 const env = require("./config/env");
 const { migrate } = require("./db/migrate");
-const { purgarTentativasAntigas } = require("./utils/authSecurity");
+const {
+    purgarTentativasAntigas,
+    purgarRefreshTokensAntigos,
+} = require("./utils/authSecurity");
+
+async function purgarERelatar(fn, rotulo) {
+    const removidos = await fn();
+    if (removidos > 0) {
+        console.log(`Retencao: ${removidos} ${rotulo} removido(s).`);
+    }
+}
 
 async function start() {
     await migrate();
 
-    const removidos = await purgarTentativasAntigas();
-    if (removidos > 0) {
-        console.log(`Retencao: ${removidos} registro(s) antigo(s) de tentativa de login removido(s).`);
-    }
+    await purgarERelatar(purgarTentativasAntigas, "registro(s) antigo(s) de tentativa de login");
+    await purgarERelatar(purgarRefreshTokensAntigos, "refresh token(s) antigo(s)");
 
     const server = http.createServer(app);
     const io = new Server(server, {

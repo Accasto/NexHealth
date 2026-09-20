@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const TOKEN_KEY = "nexhealth:token";
+const TOKEN_KEY = "nexhealth:accessToken";
+const REFRESH_TOKEN_KEY = "nexhealth:refreshToken";
 const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3333/api";
 
 const api = axios.create({ baseURL });
@@ -13,15 +14,59 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+function limparSessaoEIrPraLogin() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  if (window.location.pathname !== "/login") {
+    window.location.replace("/login");
+  }
+}
+
+let renovacaoEmAndamento = null;
+
+async function renovarAccessToken() {
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+  if (!refreshToken) throw new Error("Sem refresh token salvo.");
+
+  const { data } = await axios.post(`${baseURL}/auth/refresh`, { refreshToken });
+  localStorage.setItem(TOKEN_KEY, data.accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+  return data.accessToken;
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // sessão expirada ou token inválido: limpa e manda pro login
-    if (error.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
-      localStorage.removeItem(TOKEN_KEY);
-      if (window.location.pathname !== "/login") {
-        window.location.replace("/login");
+  async (error) => {
+    const originalRequest = error.config;
+    const url = originalRequest?.url || "";
+    const isRefreshCall = url.includes("/auth/refresh");
+    const isLoginOuRegistro = url.includes("/auth/login") || url.includes("/auth/register");
+
+    const podeTentarRenovar =
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isRefreshCall &&
+      !isLoginOuRegistro &&
+      localStorage.getItem(REFRESH_TOKEN_KEY);
+
+    if (podeTentarRenovar) {
+      originalRequest._retry = true;
+      try {
+        renovacaoEmAndamento = renovacaoEmAndamento || renovarAccessToken();
+        const novoToken = await renovacaoEmAndamento;
+        renovacaoEmAndamento = null;
+        originalRequest.headers.Authorization = `Bearer ${novoToken}`;
+        return api(originalRequest);
+      } catch {
+        renovacaoEmAndamento = null;
+        limparSessaoEIrPraLogin();
+        return Promise.reject(new Error("Sessão expirada. Faça login novamente."));
       }
+    }
+
+    if (error.response?.status === 401 && !isLoginOuRegistro) {
+      limparSessaoEIrPraLogin();
     }
 
     const mensagem =
@@ -30,5 +75,5 @@ api.interceptors.response.use(
   },
 );
 
-export { TOKEN_KEY };
+export { TOKEN_KEY, REFRESH_TOKEN_KEY };
 export default api;

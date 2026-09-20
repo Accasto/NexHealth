@@ -1,4 +1,6 @@
+const jwt = require('jsonwebtoken');
 const { signToken, verifyToken } = require('../token.service');
+const env = require('../../config/env');
 
 describe('Token Service', () => {
   test('gera um token e consegue verificar ele depois', () => {
@@ -27,12 +29,11 @@ describe('Token Service', () => {
   });
 
   test('lança erro ao verificar token expirado', () => {
-    // Criar um token com expiração de -1 segundo (já expirado)
-    const expiredToken = signToken({ id: 1, email: 'test@test.com' });
-    
-    // Aguardar um pouco para garantir expiração (simulado)
-    // Este teste pode precisar ser ajustado baseado na implementação real
-    // de expiração do token
+    const expiredToken = jwt.sign({ sub: 1 }, env.jwtSecret, { expiresIn: -1 });
+
+    expect(() => {
+      verifyToken(expiredToken);
+    }).toThrow();
   });
 
   test('token contém sub como user id e email', () => {
