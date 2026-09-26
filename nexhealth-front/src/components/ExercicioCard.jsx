@@ -9,6 +9,14 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
   const [meta, setMeta] = useMetaPersistida("nexhealth:meta_exercicio", 60);
   const minutos = Math.max(0, Math.min(Number(duracao) || 0, meta));
   const progresso = meta > 0 ? minutos / meta : 0;
+  const naoFezExercicio = !tipo;
+
+  function handleChangeTipo(valor) {
+    onChangeTipo(valor);
+    if (!valor) {
+      onChangeDuracao("");
+    }
+  }
 
   return (
     <div className="flex w-full flex-col gap-4 rounded-2xl border border-amber-100 bg-linear-to-br from-amber-50 to-orange-50 p-4 sm:p-5">
@@ -71,10 +79,10 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
       <div className="flex items-center rounded-xl border border-white bg-white/70 px-3 transition-colors focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-200">
         <select
           value={tipo}
-          onChange={(e) => onChangeTipo(e.target.value)}
+          onChange={(e) => handleChangeTipo(e.target.value)}
           className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-medium text-slate-800 focus:outline-none"
         >
-          <option value="">Nenhum</option>
+          <option value="">Não fiz exercícios</option>
           <option value="Caminhada">Caminhada</option>
           <option value="Corrida">Corrida</option>
           <option value="Musculação">Musculação</option>
@@ -90,7 +98,9 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
           placeholder="30"
           value={duracao}
           onChange={(e) => onChangeDuracao(e.target.value)}
-          className="w-16 shrink-0 bg-transparent py-2.5 text-right text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none"
+          disabled={naoFezExercicio}
+          title={naoFezExercicio ? "Selecione um exercício pra poder informar o tempo" : undefined}
+          className="w-16 shrink-0 bg-transparent py-2.5 text-right text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
         />
         <span className="shrink-0 text-xs font-medium text-amber-600/60">
           min

@@ -14,9 +14,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-function limparSessaoEIrPraLogin() {
+function limparDadosLocaisDaConta() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
+  Object.keys(localStorage)
+    .filter((chave) => chave.startsWith("nexhealth:meta_"))
+    .forEach((chave) => localStorage.removeItem(chave));
+}
+
+function limparSessaoEIrPraLogin() {
+  limparDadosLocaisDaConta();
   if (window.location.pathname !== "/login") {
     window.location.replace("/login");
   }
@@ -75,5 +82,5 @@ api.interceptors.response.use(
   },
 );
 
-export { TOKEN_KEY, REFRESH_TOKEN_KEY };
+export { TOKEN_KEY, REFRESH_TOKEN_KEY, limparDadosLocaisDaConta };
 export default api;

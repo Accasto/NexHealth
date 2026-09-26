@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api, { TOKEN_KEY, REFRESH_TOKEN_KEY } from "../lib/api";
+import api, { TOKEN_KEY, REFRESH_TOKEN_KEY, limparDadosLocaisDaConta } from "../lib/api";
 import AuthContext from "./AuthContextObject";
 
 function guardarTokens(data) {
@@ -25,8 +25,7 @@ function AuthProvider({ children }) {
         const { data } = await api.get("/auth/me");
         if (active) setUser(data.user);
       } catch {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        limparDadosLocaisDaConta();
         if (active) setUser(null);
       } finally {
         if (active) setLoading(false);
@@ -63,8 +62,7 @@ function AuthProvider({ children }) {
     if (refreshToken) {
       await api.post("/auth/logout", { refreshToken }).catch(() => null);
     }
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    limparDadosLocaisDaConta();
     setUser(null);
   }
 

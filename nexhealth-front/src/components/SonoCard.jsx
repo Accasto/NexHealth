@@ -68,8 +68,11 @@ function SonoCard({ value, onChange, isLoading = false }) {
           className="w-20 bg-transparent font-display text-3xl font-semibold text-white placeholder:text-blue-300/30 focus:outline-none disabled:opacity-50"
         />
         <span className="mb-1 text-sm font-medium text-blue-300/70">h</span>
-        <Pencil className="mb-1.5 h-3 w-3 text-blue-300/40 opacity-0 transition-opacity group-hover:opacity-100" />
+        <Pencil className="mb-1.5 h-3 w-3 text-blue-300/60 transition-opacity group-hover:opacity-100" />
       </label>
+      <span className="-mt-2.5 text-[10px] font-medium text-blue-300/50">
+        Toque aqui pra registrar
+      </span>
 
       <div className="relative">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">

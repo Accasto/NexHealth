@@ -5,9 +5,9 @@ import { motion } from "motion/react";
 const CAMPOS = [
   { nome: "sono_horas", rotulo: "Sono", unidade: "h", tipo: "number", step: "0.5", min: "0", max: "24" },
   { nome: "agua_litros", rotulo: "Água", unidade: "L", tipo: "number", step: "0.1", min: "0", max: "100" },
-  { nome: "passos", rotulo: "Passos", unidade: "passos", tipo: "number", step: "1", min: "0" },
-  { nome: "peso_kg", rotulo: "Peso", unidade: "kg", tipo: "number", step: "0.1", min: "0", max: "500" },
 ];
+
+const OPCOES_EXERCICIO = ["Caminhada", "Corrida", "Musculação", "Ciclismo", "Yoga", "Outro"];
 
 function valorInicial(registro, campo) {
   return registro[campo] == null ? "" : String(registro[campo]);
@@ -19,13 +19,16 @@ function paraNumeroOuNull(valor) {
   return Number.isNaN(numero) ? null : numero;
 }
 
+function paraNumeroPositivoOuNull(valor) {
+  const numero = paraNumeroOuNull(valor);
+  return numero != null && numero > 0 ? numero : null;
+}
+
 function EditarRegistroModal({ registro, onClose, onSalvar }) {
   const [form, setForm] = useState(() => ({
     data: registro.data,
     sono_horas: valorInicial(registro, "sono_horas"),
     agua_litros: valorInicial(registro, "agua_litros"),
-    passos: valorInicial(registro, "passos"),
-    peso_kg: valorInicial(registro, "peso_kg"),
     exercicio_tipo: registro.exercicio_tipo || "",
     exercicio_min: valorInicial(registro, "exercicio_min"),
     observacoes: registro.observacoes || "",
@@ -46,6 +49,14 @@ function EditarRegistroModal({ registro, onClose, onSalvar }) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }
 
+  function alterarTipoExercicio(valor) {
+    setForm((atual) => ({
+      ...atual,
+      exercicio_tipo: valor,
+      exercicio_min: valor ? atual.exercicio_min : "",
+    }));
+  }
+
   async function handleSubmit(evento) {
     evento.preventDefault();
     setSalvando(true);
@@ -54,12 +65,10 @@ function EditarRegistroModal({ registro, onClose, onSalvar }) {
     try {
       await onSalvar(registro.id, {
         data: form.data,
-        sono_horas: paraNumeroOuNull(form.sono_horas),
-        agua_litros: paraNumeroOuNull(form.agua_litros),
-        passos: paraNumeroOuNull(form.passos),
-        peso_kg: paraNumeroOuNull(form.peso_kg),
+        sono_horas: paraNumeroPositivoOuNull(form.sono_horas),
+        agua_litros: paraNumeroPositivoOuNull(form.agua_litros),
         exercicio_tipo: form.exercicio_tipo || null,
-        exercicio_min: paraNumeroOuNull(form.exercicio_min),
+        exercicio_min: paraNumeroPositivoOuNull(form.exercicio_min),
         observacoes: form.observacoes || null,
       });
     } catch (error) {
@@ -139,13 +148,18 @@ function EditarRegistroModal({ registro, onClose, onSalvar }) {
             ))}
             <label className="text-xs font-medium text-slate-500">
               Tipo de exercício
-              <input
-                type="text"
-                maxLength={80}
+              <select
                 value={form.exercicio_tipo}
-                onChange={(evento) => alterar("exercicio_tipo", evento.target.value)}
+                onChange={(evento) => alterarTipoExercicio(evento.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
+              >
+                <option value="">Não fiz exercícios</option>
+                {OPCOES_EXERCICIO.map((opcao) => (
+                  <option key={opcao} value={opcao}>
+                    {opcao}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="text-xs font-medium text-slate-500">
               Duração (min)
@@ -155,7 +169,9 @@ function EditarRegistroModal({ registro, onClose, onSalvar }) {
                 max="1440"
                 value={form.exercicio_min}
                 onChange={(evento) => alterar("exercicio_min", evento.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                disabled={!form.exercicio_tipo}
+                title={!form.exercicio_tipo ? "Selecione um exercício pra poder informar o tempo" : undefined}
+                className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60"
               />
             </label>
           </div>

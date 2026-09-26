@@ -196,7 +196,8 @@ function Conta() {
             <input
               type="email"
               required
-              autoComplete="email"
+              autoComplete="off"
+              name="novo-email-nexhealth"
               value={novoEmail}
               onChange={(e) => setNovoEmail(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"

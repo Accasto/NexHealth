@@ -41,6 +41,11 @@ function paraNumeroOuNull(valor) {
   return Number.isNaN(numero) ? null : numero;
 }
 
+function paraNumeroPositivoOuNull(valor) {
+  const numero = paraNumeroOuNull(valor);
+  return numero != null && numero > 0 ? numero : null;
+}
+
 function media(lista, campo) {
   const validos = lista.filter((r) => r[campo] != null);
   if (validos.length === 0) return null;
@@ -117,12 +122,12 @@ function SaudeFisica() {
     try {
       await api.post("/fisica", {
         data: form.data,
-        sono_horas: paraNumeroOuNull(form.sono_horas),
-        agua_litros: paraNumeroOuNull(form.agua_litros),
+        sono_horas: paraNumeroPositivoOuNull(form.sono_horas),
+        agua_litros: paraNumeroPositivoOuNull(form.agua_litros),
         passos: paraNumeroOuNull(form.passos),
         peso_kg: paraNumeroOuNull(form.peso_kg),
         exercicio_tipo: form.exercicio_tipo || null,
-        exercicio_min: paraNumeroOuNull(form.exercicio_min),
+        exercicio_min: paraNumeroPositivoOuNull(form.exercicio_min),
         observacoes: form.observacoes || null,
       });
       setForm(camposIniciais);

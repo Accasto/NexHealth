@@ -36,8 +36,11 @@ function AguaCard({ value, onChange }) {
             className="w-20 bg-transparent font-display text-3xl font-semibold text-slate-800 placeholder:text-cyan-300 focus:outline-none"
           />
           <span className="mb-1 text-sm font-medium text-cyan-600/60">L</span>
-          <Pencil className="mb-1.5 h-3 w-3 text-cyan-500/50 opacity-0 transition-opacity group-hover:opacity-100" />
+          <Pencil className="mb-1.5 h-3 w-3 text-cyan-500/70 transition-opacity group-hover:opacity-100" />
         </label>
+        <span className="-mt-2.5 text-[10px] font-medium text-cyan-600/50">
+          Toque aqui pra registrar
+        </span>
 
         <EditableMeta
           meta={meta}
