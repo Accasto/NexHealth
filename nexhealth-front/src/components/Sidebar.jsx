@@ -115,7 +115,7 @@ function Sidebar() {
       <motion.aside
         animate={{ width: collapsed ? 88 : 264 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }}
-        className="bg-grid-blue relative z-20 hidden shrink-0 flex-col gap-6 overflow-y-auto p-4 md:sticky md:top-0 md:flex md:h-screen"
+        className="bg-grid-blue relative z-20 hidden shrink-0 flex-col gap-6 p-4 md:sticky md:top-0 md:flex md:h-screen"
       >
         <div
           aria-hidden="true"
@@ -160,7 +160,7 @@ function Sidebar() {
           </div>
         </div>
 
-        <div className="relative z-10">
+        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto">
           <SidebarLinks collapsed={collapsed} />
         </div>
 

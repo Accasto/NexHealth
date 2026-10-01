@@ -21,15 +21,15 @@ function renderCard(props = {}) {
 }
 
 describe("ExercicioCard", () => {
-  test("o campo de minutos não fica desabilitado mesmo sem tipo escolhido", () => {
+  test("o campo de minutos fica desabilitado quando não tem tipo escolhido", () => {
     renderCard();
     const campoMinutos = screen.getByPlaceholderText("30");
-    expect(campoMinutos).not.toBeDisabled();
+    expect(campoMinutos).toBeDisabled();
   });
 
-  test("digitar minutos chama onChangeDuracao com o valor certo", async () => {
+  test("digitar minutos chama onChangeDuracao com o valor certo quando já tem tipo escolhido", async () => {
     const user = userEvent.setup();
-    const { onChangeDuracao } = renderCard();
+    const { onChangeDuracao } = renderCard({ tipo: "Corrida" });
 
     const campoMinutos = screen.getByPlaceholderText("30");
     await user.type(campoMinutos, "5");
@@ -41,9 +41,19 @@ describe("ExercicioCard", () => {
     const user = userEvent.setup();
     const { onChangeTipo } = renderCard();
 
-    const select = screen.getByDisplayValue("Nenhum");
+    const select = screen.getByDisplayValue("Não fiz exercícios");
     await user.selectOptions(select, "Corrida");
 
     expect(onChangeTipo).toHaveBeenCalledWith("Corrida");
+  });
+
+  test("voltar pra Não fiz exercícios zera a duração", async () => {
+    const user = userEvent.setup();
+    const { onChangeDuracao } = renderCard({ tipo: "Corrida", duracao: "20" });
+
+    const select = screen.getByDisplayValue("Corrida");
+    await user.selectOptions(select, "");
+
+    expect(onChangeDuracao).toHaveBeenCalledWith("");
   });
 });
