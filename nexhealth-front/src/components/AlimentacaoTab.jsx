@@ -119,7 +119,7 @@ function AlimentacaoTab() {
           </div>
 
           <div className="sm:w-44">
-            <label className="text-xs font-medium text-slate-500">
+            <label className="block text-xs font-medium text-slate-500">
               Refeição
             </label>
             <select
@@ -136,7 +136,7 @@ function AlimentacaoTab() {
           </div>
 
           <div className="flex-1">
-            <label className="text-xs font-medium text-slate-500">
+            <label className="block text-xs font-medium text-slate-500">
               O que você comeu?
             </label>
             <textarea

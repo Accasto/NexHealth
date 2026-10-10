@@ -268,7 +268,7 @@ function SaudeFisica() {
             </div>
 
             <div className="flex-1">
-              <label className="text-xs font-medium text-slate-500">
+              <label className="block text-xs font-medium text-slate-500">
                 Observações
               </label>
               <textarea

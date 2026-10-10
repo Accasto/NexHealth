@@ -234,7 +234,7 @@ function SaudeEmocional() {
           </div>
 
           <div className="sm:w-40">
-            <label className="text-xs font-medium text-slate-500">
+            <label className="block text-xs font-medium text-slate-500">
               Nível de estresse (opcional)
             </label>
             <input
@@ -250,7 +250,7 @@ function SaudeEmocional() {
         </div>
 
         <div className="mt-3">
-          <label className="text-xs font-medium text-slate-500">
+          <label className="block text-xs font-medium text-slate-500">
             Quer contar mais alguma coisa? (opcional)
           </label>
           <textarea
