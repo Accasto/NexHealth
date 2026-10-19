@@ -32,6 +32,7 @@ const env = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   geminiApiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.0-flash",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
 };
 
