@@ -1,7 +1,15 @@
 const env = require("../config/env");
 
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`;
+const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const MAX_ITERACOES = 6;
+
+async function gerarConteudo(modelo, apiKey, payload) {
+  return fetch(`${ENDPOINT}/${modelo}:generateContent?key=${apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
 
 async function chamarGemini({ apiKey, systemInstruction, historico, tools, executarFerramenta }) {
   if (!apiKey) {
@@ -10,18 +18,22 @@ async function chamarGemini({ apiKey, systemInstruction, historico, tools, execu
 
   const contents = [...historico];
   const acoes = [];
+  let modelo = env.geminiModel;
 
   for (let iteracao = 0; iteracao < MAX_ITERACOES; iteracao++) {
-    const resposta = await fetch(`${ENDPOINT}?key=${apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents,
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        tools: tools.length > 0 ? [{ functionDeclarations: tools }] : undefined,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
-      }),
-    });
+    const payload = {
+      contents,
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      tools: tools.length > 0 ? [{ functionDeclarations: tools }] : undefined,
+      generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
+    };
+    let resposta = await gerarConteudo(modelo, apiKey, payload);
+
+    if (resposta.status === 503 && modelo !== env.geminiFallbackModel) {
+      console.warn(`Gemini ${modelo} indisponível (503); tentando ${env.geminiFallbackModel}.`);
+      modelo = env.geminiFallbackModel;
+      resposta = await gerarConteudo(modelo, apiKey, payload);
+    }
 
     if (!resposta.ok) {
       const textoErro = await resposta.text().catch(() => "");

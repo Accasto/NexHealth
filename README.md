@@ -116,6 +116,7 @@ O backend cria o banco SQLite em `nexhealth-back/data/nexhealth.db` na primeira 
 | `CORS_ORIGIN` | `http://localhost:5173` | origem permitida pelo CORS |
 | `GEMINI_API_KEY` | — | chave da API Gemini (assistente de IA) |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | modelo Gemini usado pelo assistente |
+| `GEMINI_FALLBACK_MODEL` | `gemini-2.5-flash` | modelo alternativo usado se o principal estiver indisponível (503) |
 
 **`nexhealth-front/.env`**
 
