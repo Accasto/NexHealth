@@ -1,5 +1,6 @@
 process.env.DB_NAME = process.env.DB_NAME_TEST || "nexhealth_test";
 process.env.GEMINI_API_KEY = "chave-fake-de-teste";
+process.env.GEMINI_MODEL = "gemini-3.8-flash";
 
 const request = require("supertest");
 
@@ -102,7 +103,7 @@ describe("POST /api/ia/mensagem", () => {
   });
 
   test("responde com texto puro quando o modelo não chama nenhuma ferramenta", async () => {
-    jest
+    const chamadaGemini = jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(respostaGeminiTexto("Oi! Como posso te ajudar hoje?"));
 
@@ -113,6 +114,9 @@ describe("POST /api/ia/mensagem", () => {
     expect(resposta.status).toBe(200);
     expect(resposta.body.resposta).toBe("Oi! Como posso te ajudar hoje?");
     expect(resposta.body.acoes).toEqual([]);
+    expect(chamadaGemini.mock.calls[0][0]).toContain(
+      "/models/gemini-3.8-flash:generateContent",
+    );
   });
 
   test("executa uma ferramenta de criação e persiste o registro de verdade", async () => {
