@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Sparkles, Send, Bot, User, Loader2, Trash2, ShieldCheck } from "lucide-react";
+import { Sparkles, Send, Bot, User, Loader2, Trash2, ShieldCheck, Cpu } from "lucide-react";
 import api from "../lib/api";
+import CartoesRegistros from "../components/CartoesRegistros";
+import { extrairGrupos } from "../lib/cartoesIA";
 
 const containerVariants = {
   hidden: {},
@@ -44,7 +46,7 @@ function resumoDasAcoes(acoes) {
     .map((a) => RESUMO_FERRAMENTA[a.ferramenta]);
 }
 
-function Balao({ autor, texto, acoes }) {
+function Balao({ autor, texto, acoes, modoLocal, grupos }) {
   const isUser = autor === "user";
   return (
     <div className={`flex items-end gap-2 ${isUser ? "flex-row-reverse" : ""}`}>
@@ -65,6 +67,13 @@ function Balao({ autor, texto, acoes }) {
         >
           {texto}
         </div>
+        <CartoesRegistros grupos={grupos} />
+        {modoLocal && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+            <Cpu className="h-3 w-3" />
+            Modo local
+          </span>
+        )}
         {acoes && acoes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {acoes.map((resumo, i) => (
@@ -141,7 +150,13 @@ function AssistenteIA() {
       const { data } = await api.post("/ia/mensagem", { mensagem: conteudo });
       setMensagens((atual) => [
         ...atual,
-        { autor: "assistant", texto: data.resposta, acoes: resumoDasAcoes(data.acoes || []) },
+        {
+          autor: "assistant",
+          texto: data.resposta,
+          acoes: resumoDasAcoes(data.acoes || []),
+          modoLocal: Boolean(data.modoLocal),
+          grupos: extrairGrupos(data.acoes || []),
+        },
       ]);
     } catch (e) {
       setErro(e.message || "Não consegui falar com o assistente agora.");
@@ -230,7 +245,7 @@ function AssistenteIA() {
             </div>
           ) : (
             mensagens.map((m, i) => (
-              <Balao key={i} autor={m.autor} texto={m.texto} acoes={m.acoes} />
+              <Balao key={i} autor={m.autor} texto={m.texto} acoes={m.acoes} modoLocal={m.modoLocal} grupos={m.grupos} />
             ))
           )}
           {enviando && <TypingIndicator />}

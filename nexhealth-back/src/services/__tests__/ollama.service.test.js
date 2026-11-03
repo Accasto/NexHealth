@@ -1,0 +1,219 @@
+const env = require("../../config/env");
+const { chamarOllama } = require("../ollama.service");
+
+function resposta(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => JSON.stringify(body),
+    json: async () => body,
+  };
+}
+
+const FERRAMENTA = {
+  name: "criar_registro_emocional",
+  description: "Cria um registro de humor.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      data: { type: "STRING" },
+      humor: { type: "INTEGER" },
+    },
+    required: ["data", "humor"],
+  },
+};
+
+describe("chamarOllama", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("devolve o texto quando o modelo não chama nenhuma ferramenta", async () => {
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(resposta(200, { message: { role: "assistant", content: "Oi! Tudo bem?" } }));
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [{ role: "user", parts: [{ text: "oi" }] }],
+      tools: [],
+      executarFerramenta: jest.fn(),
+    });
+
+    expect(resultado.texto).toBe("Oi! Tudo bem?");
+    expect(resultado.acoes).toEqual([]);
+    expect(requisicao).toHaveBeenCalledTimes(1);
+    expect(requisicao.mock.calls[0][0]).toBe(`${env.ollamaUrl}/api/chat`);
+  });
+
+  test("converte histórico e tipos do esquema para o formato do Ollama", async () => {
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(resposta(200, { message: { role: "assistant", content: "ok" } }));
+
+    await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [
+        { role: "user", parts: [{ text: "bom dia" }] },
+        { role: "model", parts: [{ text: "bom dia!" }] },
+        { role: "user", parts: [{ text: "registra meu humor" }] },
+      ],
+      tools: [FERRAMENTA],
+      executarFerramenta: jest.fn(),
+    });
+
+    const corpo = JSON.parse(requisicao.mock.calls[0][1].body);
+    expect(corpo.model).toBe(env.ollamaModel);
+    expect(corpo.stream).toBe(false);
+    expect(corpo.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(corpo.messages[0].content).toBe("Instrução de teste");
+    expect(corpo.tools[0].type).toBe("function");
+    expect(corpo.tools[0].function.parameters.type).toBe("object");
+    expect(corpo.tools[0].function.parameters.properties.humor.type).toBe("integer");
+    expect(corpo.tools[0].function.parameters.required).toEqual(["data", "humor"]);
+  });
+
+  test("executa a ferramenta pedida pelo modelo e devolve o resultado a ele", async () => {
+    const executarFerramenta = jest.fn().mockResolvedValue({ id: 7, humor: 4 });
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: {
+            role: "assistant",
+            content: "",
+            tool_calls: [{ function: { name: "criar_registro_emocional", arguments: { data: "2026-11-03", humor: 4 } } }],
+          },
+        }),
+      )
+      .mockResolvedValueOnce(resposta(200, { message: { role: "assistant", content: "Registrei seu humor." } }));
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [{ role: "user", parts: [{ text: "humor 4 hoje" }] }],
+      tools: [FERRAMENTA],
+      executarFerramenta,
+    });
+
+    expect(executarFerramenta).toHaveBeenCalledWith("criar_registro_emocional", { data: "2026-11-03", humor: 4 });
+    expect(resultado.texto).toBe("Registrei seu humor.");
+    expect(resultado.acoes).toHaveLength(1);
+    expect(resultado.acoes[0].resultado).toEqual({ id: 7, humor: 4 });
+
+    const segundoCorpo = JSON.parse(requisicao.mock.calls[1][1].body);
+    const mensagemFerramenta = segundoCorpo.messages[segundoCorpo.messages.length - 1];
+    expect(mensagemFerramenta.role).toBe("tool");
+    expect(mensagemFerramenta.tool_name).toBe("criar_registro_emocional");
+    expect(JSON.parse(mensagemFerramenta.content)).toEqual({ id: 7, humor: 4 });
+  });
+
+  test("aceita argumentos da ferramenta enviados como texto JSON", async () => {
+    const executarFerramenta = jest.fn().mockResolvedValue({ ok: true });
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: {
+            role: "assistant",
+            content: "",
+            tool_calls: [{ function: { name: "criar_registro_emocional", arguments: '{"data":"2026-11-03","humor":5}' } }],
+          },
+        }),
+      )
+      .mockResolvedValueOnce(resposta(200, { message: { role: "assistant", content: "Feito." } }));
+
+    await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [FERRAMENTA],
+      executarFerramenta,
+    });
+
+    expect(executarFerramenta).toHaveBeenCalledWith("criar_registro_emocional", { data: "2026-11-03", humor: 5 });
+  });
+
+  test("lança erro quando o Ollama responde com falha", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValueOnce(resposta(500, { error: "modelo não encontrado" }));
+
+    await expect(
+      chamarOllama({
+        systemInstruction: "Instrução de teste",
+        historico: [],
+        tools: [],
+        executarFerramenta: jest.fn(),
+      }),
+    ).rejects.toThrow("Ollama respondeu 500");
+  });
+
+  test("para depois do limite de chamadas de função encadeadas", async () => {
+    const chamada = resposta(200, {
+      message: {
+        role: "assistant",
+        content: "",
+        tool_calls: [{ function: { name: "criar_registro_emocional", arguments: { data: "2026-11-03", humor: 3 } } }],
+      },
+    });
+    const requisicao = jest.spyOn(global, "fetch").mockResolvedValue(chamada);
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [FERRAMENTA],
+      executarFerramenta: jest.fn().mockResolvedValue({ ok: true }),
+    });
+
+    expect(requisicao).toHaveBeenCalledTimes(6);
+    expect(resultado.texto).toMatch(/complexa demais/);
+  });
+  test("executa a ferramenta quando o modelo escreve a chamada como JSON no texto", async () => {
+    const executarFerramenta = jest.fn().mockResolvedValue([{ id: 1 }]);
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: {
+            role: "assistant",
+            content: 'Aqui vai: {"name":"criar_registro_emocional","parameters":{"data":"2026-11-03","humor":2}}',
+          },
+        }),
+      )
+      .mockResolvedValueOnce(resposta(200, { message: { role: "assistant", content: "Pronto." } }));
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [FERRAMENTA],
+      executarFerramenta,
+    });
+
+    expect(executarFerramenta).toHaveBeenCalledWith("criar_registro_emocional", { data: "2026-11-03", humor: 2 });
+    expect(resultado.texto).toBe("Pronto.");
+    expect(resultado.acoes).toHaveLength(1);
+
+    const segundoCorpo = JSON.parse(requisicao.mock.calls[1][1].body);
+    const mensagemAssistente = segundoCorpo.messages.find((m) => m.role === "assistant");
+    expect(mensagemAssistente.content).toBe("");
+    expect(mensagemAssistente.tool_calls).toHaveLength(1);
+  });
+
+  test("não trata como chamada um JSON com nome de função desconhecido", async () => {
+    const executarFerramenta = jest.fn();
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: '{"name":"apagar_tudo","parameters":{}}' },
+        }),
+      );
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [FERRAMENTA],
+      executarFerramenta,
+    });
+
+    expect(executarFerramenta).not.toHaveBeenCalled();
+    expect(resultado.acoes).toEqual([]);
+  });
+});

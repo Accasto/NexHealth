@@ -7,6 +7,7 @@ async function gerarConteudo(modelo, apiKey, payload) {
   return fetch(`${ENDPOINT}/${modelo}:generateContent?key=${apiKey}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(env.geminiTimeoutMs),
     body: JSON.stringify(payload),
   });
 }
