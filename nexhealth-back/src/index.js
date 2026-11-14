@@ -2,6 +2,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const app = require("./app");
 const env = require("./config/env");
+const { aquecerOllama } = require("./services/ollama.service");
 const { migrate } = require("./db/migrate");
 const {
     purgarTentativasAntigas,
@@ -37,6 +38,9 @@ async function start() {
 
     server.listen(env.port, () => {
         console.log(`NexHealth API rodando na porta ${env.port} (${env.nodeEnv})`);
+        aquecerOllama().then((pronto) => {
+            if (pronto) console.log(`Ollama pronto com o modelo ${env.ollamaModel}.`);
+        });
     });
 }
 

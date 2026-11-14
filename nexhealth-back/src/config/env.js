@@ -39,6 +39,8 @@ const env = {
   ollamaEnabled: process.env.OLLAMA_ENABLED !== "false",
   ollamaUrl: (process.env.OLLAMA_URL || "http://localhost:11434").replace(/\/+$/, ""),
   ollamaModel: process.env.OLLAMA_MODEL || "llama3.2:3b",
+  ollamaNumCtx: Number(process.env.OLLAMA_NUM_CTX) || 4096,
+  ollamaKeepAlive: process.env.OLLAMA_KEEP_ALIVE || "30m",
   ollamaTimeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS) || 120000,
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
 };

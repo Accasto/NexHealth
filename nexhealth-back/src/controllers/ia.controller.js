@@ -2,6 +2,11 @@ const { pool } = require("../db/connection");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { chamarGemini } = require("../services/gemini.service");
 const { chamarOllama } = require("../services/ollama.service");
+const {
+  LIMITE_HISTORICO_LOCAL,
+  selecionarFerramentas,
+  construirInstrucaoCompacta,
+} = require("../services/assistenteLocal");
 const env = require("../config/env");
 const ferramentas = require("../services/ferramentasIA");
 
@@ -301,9 +306,9 @@ const conversar = asyncHandler(async (req, res) => {
     const inicioOllama = Date.now();
     try {
       resultado = await chamarOllama({
-        systemInstruction,
-        historico: historicoCompleto,
-        tools: FERRAMENTAS,
+        systemInstruction: construirInstrucaoCompacta(req.user.name),
+        historico: historicoCompleto.slice(-LIMITE_HISTORICO_LOCAL),
+        tools: selecionarFerramentas(FERRAMENTAS, mensagem, historico),
         executarFerramenta,
       });
       modoLocal = true;
@@ -326,4 +331,11 @@ const conversar = asyncHandler(async (req, res) => {
   res.json({ resposta: resultado.texto, acoes: resultado.acoes, modoLocal });
 });
 
-module.exports = { listarMensagens, limparMensagens, conversar, reiniciarPausaGemini };
+module.exports = {
+  listarMensagens,
+  limparMensagens,
+  conversar,
+  reiniciarPausaGemini,
+  FERRAMENTAS,
+  construirInstrucaoSistema,
+};

@@ -109,8 +109,8 @@ async function conversarComOllama(mensagens, ferramentas) {
       messages: mensagens,
       tools: ferramentas.length > 0 ? ferramentas : undefined,
       stream: false,
-      keep_alive: "10m",
-      options: { temperature: 0.4, num_ctx: 8192, num_predict: 1024 },
+      keep_alive: env.ollamaKeepAlive,
+      options: { temperature: 0.4, num_ctx: env.ollamaNumCtx, num_predict: 512 },
     }),
   });
 }
@@ -172,4 +172,25 @@ async function chamarOllama({ systemInstruction, historico, tools, executarFerra
   };
 }
 
-module.exports = { chamarOllama };
+async function aquecerOllama() {
+  if (!env.ollamaEnabled) return false;
+  try {
+    const resposta = await fetch(`${env.ollamaUrl}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(env.ollamaTimeoutMs),
+      body: JSON.stringify({
+        model: env.ollamaModel,
+        prompt: "",
+        stream: false,
+        keep_alive: env.ollamaKeepAlive,
+        options: { num_ctx: env.ollamaNumCtx },
+      }),
+    });
+    return resposta.ok;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { chamarOllama, aquecerOllama };

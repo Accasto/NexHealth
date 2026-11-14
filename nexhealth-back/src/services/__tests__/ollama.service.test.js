@@ -1,5 +1,5 @@
 const env = require("../../config/env");
-const { chamarOllama } = require("../ollama.service");
+const { chamarOllama, aquecerOllama } = require("../ollama.service");
 
 function resposta(status, body) {
   return {
@@ -215,5 +215,37 @@ describe("chamarOllama", () => {
 
     expect(executarFerramenta).not.toHaveBeenCalled();
     expect(resultado.acoes).toEqual([]);
+  });
+});
+
+describe("aquecerOllama", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    env.ollamaEnabled = true;
+  });
+
+  test("pede ao Ollama que carregue o modelo e o mantenha na memória", async () => {
+    const requisicao = jest.spyOn(global, "fetch").mockResolvedValueOnce(resposta(200, { done: true }));
+
+    const pronto = await aquecerOllama();
+
+    expect(pronto).toBe(true);
+    expect(requisicao.mock.calls[0][0]).toBe(`${env.ollamaUrl}/api/generate`);
+    const corpo = JSON.parse(requisicao.mock.calls[0][1].body);
+    expect(corpo.model).toBe(env.ollamaModel);
+    expect(corpo.keep_alive).toBe(env.ollamaKeepAlive);
+    expect(corpo.options.num_ctx).toBe(env.ollamaNumCtx);
+  });
+
+  test("devolve falso sem lançar erro quando o Ollama não está no ar", async () => {
+    jest.spyOn(global, "fetch").mockRejectedValueOnce(new Error("conexão recusada"));
+    await expect(aquecerOllama()).resolves.toBe(false);
+  });
+
+  test("não faz nada quando o Ollama está desligado", async () => {
+    env.ollamaEnabled = false;
+    const requisicao = jest.spyOn(global, "fetch");
+    await expect(aquecerOllama()).resolves.toBe(false);
+    expect(requisicao).not.toHaveBeenCalled();
   });
 });
