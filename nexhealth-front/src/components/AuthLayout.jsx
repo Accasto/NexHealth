@@ -57,10 +57,10 @@ function AuthLayout({ title, subtitle, children }) {
         </div>
       </div>
 
-      <div className="flex w-full flex-col justify-center px-6 py-12 sm:px-12 lg:w-1/2 lg:px-16">
+      <main className="flex w-full flex-col justify-center px-6 py-12 sm:px-12 lg:w-1/2 lg:px-16">
         <Link
           to="/"
-          className="mb-8 inline-flex items-center gap-1.5 self-start text-sm font-medium text-slate-400 transition-colors hover:text-slate-600 lg:hidden"
+          className="mb-8 inline-flex items-center gap-1.5 self-start text-sm font-medium text-slate-600 transition-colors hover:text-slate-700 lg:hidden"
         >
           <ArrowLeft className="h-4 w-4" />
           Voltar
@@ -78,7 +78,7 @@ function AuthLayout({ title, subtitle, children }) {
 
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -42,8 +42,8 @@ function Home() {
 
       <main>
         <motion.div
-          initial={{ opacity: 0, scale: 1.06 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ scale: 1.06 }}
+          animate={{ scale: 1 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
         >
           <section className="bg-grid-blue relative overflow-hidden pb-40 pt-32 sm:pt-36">
@@ -56,7 +56,7 @@ function Home() {
                   Monitoramento em tempo real
                 </span>
 
-                <h1 className="animate-fade-up mt-6 text-6xl font-cursive-elegant font-light leading-[0.9] text-white [animation-delay:80ms] sm:text-7xl lg:text-8xl">
+                <h1 className="mt-6 text-6xl font-cursive-elegant font-light leading-[0.9] text-white sm:text-7xl lg:text-8xl">
                   Cuidar da saúde é rotina,
                   não deveria ser emergência
                 </h1>

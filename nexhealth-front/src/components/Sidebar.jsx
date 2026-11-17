@@ -135,7 +135,7 @@ function Sidebar() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <Link to="/" aria-label="Ir para a página inicial">
+                <Link to="/">
                   <Logo size="sm" light />
                 </Link>
               </motion.div>
@@ -189,7 +189,6 @@ function Sidebar() {
               <div className="relative z-10 flex items-center justify-between">
                 <Link
                   to="/"
-                  aria-label="Ir para a página inicial"
                   onClick={() => setMobileOpen(false)}
                 >
                   <Logo size="sm" light />

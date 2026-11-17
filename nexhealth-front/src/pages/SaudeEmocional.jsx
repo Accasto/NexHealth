@@ -51,15 +51,15 @@ function rotuloHumor(valor) {
 
 const containerVariants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+  visible: { transition: { staggerChildren: 0.04, delayChildren: 0 } },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
@@ -220,11 +220,12 @@ function SaudeEmocional() {
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:gap-4">
           <div className="sm:w-40">
-            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <label htmlFor="emocional-data" className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
               <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
               Data
             </label>
             <input
+              id="emocional-data"
               type="date"
               required
               value={form.data}
@@ -234,10 +235,11 @@ function SaudeEmocional() {
           </div>
 
           <div className="sm:w-40">
-            <label className="block text-xs font-medium text-slate-500">
+            <label htmlFor="emocional-estresse" className="block text-xs font-medium text-slate-500">
               Nível de estresse (opcional)
             </label>
             <input
+              id="emocional-estresse"
               type="number"
               min="1"
               max="5"
@@ -250,10 +252,11 @@ function SaudeEmocional() {
         </div>
 
         <div className="mt-3">
-          <label className="block text-xs font-medium text-slate-500">
+          <label htmlFor="emocional-nota" className="block text-xs font-medium text-slate-500">
             Quer contar mais alguma coisa? (opcional)
           </label>
           <textarea
+            id="emocional-nota"
             rows={2}
             maxLength={500}
             value={form.nota}

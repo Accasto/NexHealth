@@ -6,15 +6,15 @@ import { useAuth } from "../hooks/useAuth";
 
 const containerVariants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+  visible: { transition: { staggerChildren: 0.04, delayChildren: 0 } },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
@@ -190,10 +190,11 @@ function Conta() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-medium text-slate-500">
+            <label htmlFor="conta-novo-email" className="text-xs font-medium text-slate-500">
               Novo e-mail
             </label>
             <input
+              id="conta-novo-email"
               type="email"
               required
               autoComplete="off"
@@ -204,10 +205,11 @@ function Conta() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-slate-500">
+            <label htmlFor="conta-senha-email" className="text-xs font-medium text-slate-500">
               Confirme sua senha
             </label>
             <input
+              id="conta-senha-email"
               type="password"
               required
               autoComplete="current-password"
@@ -244,10 +246,11 @@ function Conta() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-medium text-slate-500">
+            <label htmlFor="conta-senha-atual" className="text-xs font-medium text-slate-500">
               Senha atual
             </label>
             <input
+              id="conta-senha-atual"
               type="password"
               required
               autoComplete="current-password"
@@ -257,10 +260,11 @@ function Conta() {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-slate-500">
+            <label htmlFor="conta-nova-senha" className="text-xs font-medium text-slate-500">
               Nova senha
             </label>
             <input
+              id="conta-nova-senha"
               type="password"
               required
               autoComplete="new-password"
@@ -271,7 +275,7 @@ function Conta() {
           </div>
         </div>
 
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-slate-500">
           6 a 16 caracteres, com maiúscula, minúscula, número e símbolo.
         </p>
 
@@ -313,10 +317,11 @@ function Conta() {
         ) : (
           <form onSubmit={excluirConta} className="mt-4 flex flex-col gap-3">
             <div>
-              <label className="text-xs font-medium text-red-700">
+              <label htmlFor="conta-senha-exclusao" className="text-xs font-medium text-red-700">
                 Confirme sua senha para prosseguir
               </label>
               <input
+                id="conta-senha-exclusao"
                 type="password"
                 required
                 autoComplete="current-password"

@@ -54,15 +54,15 @@ function media(lista, campo) {
 
 const containerVariants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+  visible: { transition: { staggerChildren: 0.04, delayChildren: 0 } },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
   },
 };
 
@@ -254,11 +254,12 @@ function SaudeFisica() {
         <div className="mt-4 rounded-2xl border border-white/80 bg-white/85 p-4 shadow-sm shadow-blue-900/5 backdrop-blur-md sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
             <div className="sm:w-40">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+              <label htmlFor="fisica-data" className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                 <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
                 Data
               </label>
               <input
+                id="fisica-data"
                 type="date"
                 required
                 value={form.data}

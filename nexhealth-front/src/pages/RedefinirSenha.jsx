@@ -107,7 +107,7 @@ function RedefinirSenha() {
                 )}
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-slate-400">
+            <p className="mt-1.5 text-xs text-slate-500">
               6 a 16 caracteres, com maiúscula, minúscula, número e símbolo.
             </p>
           </div>

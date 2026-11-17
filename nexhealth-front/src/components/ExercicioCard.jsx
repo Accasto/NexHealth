@@ -77,7 +77,11 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
       </div>
 
       <div className="flex items-center rounded-xl border border-white bg-white/70 px-3 transition-colors focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-200">
+        <label htmlFor="fisica-tipo-exercicio" className="sr-only">
+          Tipo de exercício
+        </label>
         <select
+          id="fisica-tipo-exercicio"
           value={tipo}
           onChange={(e) => handleChangeTipo(e.target.value)}
           className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-medium text-slate-800 focus:outline-none"
@@ -91,7 +95,11 @@ function ExercicioCard({ tipo, duracao, onChangeTipo, onChangeDuracao }) {
           <option value="Outro">Outro</option>
         </select>
         <div className="h-5 w-px shrink-0 bg-amber-100" />
+        <label htmlFor="fisica-duracao-exercicio" className="sr-only">
+          Duração do exercício em minutos
+        </label>
         <input
+          id="fisica-duracao-exercicio"
           type="number"
           min="0"
           max="1440"

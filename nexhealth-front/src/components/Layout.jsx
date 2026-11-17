@@ -16,7 +16,7 @@ function Layout() {
       </div>
 
       <Sidebar />
-      <main className="relative z-10 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 md:pt-6 lg:p-8 lg:pt-8">
+      <main className="relative z-10 min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 md:pt-6 lg:p-8 lg:pt-8">
         <Outlet />
       </main>
     </div>

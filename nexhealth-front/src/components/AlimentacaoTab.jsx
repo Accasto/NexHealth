@@ -193,7 +193,7 @@ function AlimentacaoTab() {
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                     aria-expanded={expandido}
                   >
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 text-sm text-slate-600">
                       <span className="font-mono text-xs text-slate-400">
                         {r.data.split("-").reverse().join("/")}
                       </span>
