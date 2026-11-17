@@ -1,9 +1,6 @@
-const { FERRAMENTAS, construirInstrucaoSistema } = require("../src/controllers/ia.controller");
+const { FERRAMENTAS, respostaDiretaDasAcoes } = require("../src/controllers/ia.controller");
 const { chamarOllama } = require("../src/services/ollama.service");
-const {
-  selecionarFerramentas,
-  construirInstrucaoCompacta,
-} = require("../src/services/assistenteLocal");
+const { selecionarFerramentas, construirInstrucaoCompacta } = require("../src/services/assistenteLocal");
 const { pool } = require("../src/db/connection");
 
 const MENSAGENS = [
@@ -16,29 +13,23 @@ async function executarFerramenta(nome) {
   return nome.startsWith("listar_") ? [] : { ok: true };
 }
 
-async function medir(rotulo, mensagem, otimizado) {
-  const historico = [{ role: "user", parts: [{ text: mensagem }] }];
-  const tools = otimizado ? selecionarFerramentas(FERRAMENTAS, mensagem, []) : FERRAMENTAS;
-  const systemInstruction = otimizado ? construirInstrucaoCompacta("Teste") : construirInstrucaoSistema("Teste");
+async function medir(mensagem) {
+  const tools = selecionarFerramentas(FERRAMENTAS, mensagem, []);
   const inicio = Date.now();
-  const resultado = await chamarOllama({ systemInstruction, historico, tools, executarFerramenta });
-  return {
-    modo: rotulo,
-    mensagem,
-    funcoes: tools.length,
-    caracteres: systemInstruction.length + JSON.stringify(tools).length,
-    ms: Date.now() - inicio,
-    acoes: resultado.acoes.length,
-  };
+  const resultado = await chamarOllama({
+    systemInstruction: construirInstrucaoCompacta("Teste"),
+    historico: [{ role: "user", content: mensagem }],
+    tools,
+    executarFerramenta,
+    respostaDireta: respostaDiretaDasAcoes,
+  });
+  return { mensagem, funcoes: tools.length, acoes: resultado.acoes.length, ms: Date.now() - inicio };
 }
 
 async function main() {
+  await medir("oi");
   const linhas = [];
-  await medir("aquecimento", "oi", true);
-  for (const mensagem of MENSAGENS) {
-    linhas.push(await medir("completo", mensagem, false));
-    linhas.push(await medir("otimizado", mensagem, true));
-  }
+  for (const mensagem of MENSAGENS) linhas.push(await medir(mensagem));
   console.table(linhas);
   await pool.end();
 }

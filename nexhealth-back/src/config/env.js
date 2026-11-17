@@ -31,12 +31,6 @@ const env = {
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-  geminiApiKey: process.env.GEMINI_API_KEY || "",
-  geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-  geminiFallbackModel: process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash",
-  geminiTimeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 15000,
-  geminiCooldownMs: process.env.GEMINI_COOLDOWN_MS === undefined ? 300000 : Number(process.env.GEMINI_COOLDOWN_MS),
-  ollamaEnabled: process.env.OLLAMA_ENABLED !== "false",
   ollamaUrl: (process.env.OLLAMA_URL || "http://localhost:11434").replace(/\/+$/, ""),
   ollamaModel: process.env.OLLAMA_MODEL || "llama3.2:3b",
   ollamaNumCtx: Number(process.env.OLLAMA_NUM_CTX) || 4096,

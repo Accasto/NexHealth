@@ -96,16 +96,16 @@ describe("MetricCard", () => {
   test("renderiza valor zero sem erro", () => {
     render(
       <MetricCard
-        label="Passos"
+        label="Água"
         value={0}
-        unit="passos"
+        unit="litros"
         icon={MockIcon}
         color="gray"
       />
     );
 
-    expect(screen.getByText("Passos")).toBeInTheDocument();
-    expect(screen.getByText("passos")).toBeInTheDocument();
+    expect(screen.getByText("Água")).toBeInTheDocument();
+    expect(screen.getByText("litros")).toBeInTheDocument();
   });
 
   test("renderiza valores decimais corretamente", () => {

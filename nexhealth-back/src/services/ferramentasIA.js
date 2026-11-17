@@ -33,7 +33,6 @@ async function criarFisica(userId, dados = {}) {
 
   const sono = dados.sono_horas != null ? numeroEntre(dados.sono_horas, 0, 24) : null;
   const agua = dados.agua_litros != null ? numeroEntre(dados.agua_litros, 0, 100) : null;
-  const passos = dados.passos != null ? numeroEntre(dados.passos, 0, 200000) : null;
   const peso = dados.peso_kg != null ? numeroEntre(dados.peso_kg, 0, 500) : null;
   const exercicioMin = dados.exercicio_min != null ? numeroEntre(dados.exercicio_min, 0, 1440) : null;
   const exercicioTipo = dados.exercicio_tipo && textoValido(dados.exercicio_tipo, 60) ? dados.exercicio_tipo.trim() : null;
@@ -41,10 +40,10 @@ async function criarFisica(userId, dados = {}) {
 
   const resultado = await pool.query(
     `INSERT INTO saude_fisica
-      (user_id, data, sono_horas, agua_litros, passos, peso_kg, exercicio_tipo, exercicio_min, observacoes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      (user_id, data, sono_horas, agua_litros, peso_kg, exercicio_tipo, exercicio_min, observacoes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
-    [userId, dados.data, sono, agua, passos, peso, exercicioTipo, exercicioMin, observacoes],
+    [userId, dados.data, sono, agua, peso, exercicioTipo, exercicioMin, observacoes],
   );
   return resultado.rows[0];
 }
@@ -59,15 +58,14 @@ async function atualizarFisica(userId, id, dados = {}) {
 
   const resultado = await pool.query(
     `UPDATE saude_fisica SET
-      data = $1, sono_horas = $2, agua_litros = $3, passos = $4, peso_kg = $5,
-      exercicio_tipo = $6, exercicio_min = $7, observacoes = $8
-     WHERE id = $9 AND user_id = $10
+      data = $1, sono_horas = $2, agua_litros = $3, peso_kg = $4,
+      exercicio_tipo = $5, exercicio_min = $6, observacoes = $7
+     WHERE id = $8 AND user_id = $9
      RETURNING *`,
     [
       dados.data != null && dataValida(dados.data) ? dados.data : existente.data,
       dados.sono_horas != null ? numeroEntre(dados.sono_horas, 0, 24) : existente.sono_horas,
       dados.agua_litros != null ? numeroEntre(dados.agua_litros, 0, 100) : existente.agua_litros,
-      dados.passos != null ? numeroEntre(dados.passos, 0, 200000) : existente.passos,
       dados.peso_kg != null ? numeroEntre(dados.peso_kg, 0, 500) : existente.peso_kg,
       dados.exercicio_tipo && textoValido(dados.exercicio_tipo, 60) ? dados.exercicio_tipo.trim() : existente.exercicio_tipo,
       dados.exercicio_min != null ? numeroEntre(dados.exercicio_min, 0, 1440) : existente.exercicio_min,

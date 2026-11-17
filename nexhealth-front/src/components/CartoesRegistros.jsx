@@ -1,4 +1,4 @@
-import { Moon, Droplets, Footprints, Scale, Dumbbell, Utensils, Smile, CalendarClock, MapPin } from "lucide-react";
+import { Moon, Droplets, Scale, Dumbbell, Utensils, Smile, CalendarClock, MapPin } from "lucide-react";
 import { LIMITE_CARTOES, formatarData, formatarDataHora } from "../lib/cartoesIA";
 
 const STATUS_AGENDA = {
@@ -24,7 +24,6 @@ function CartaoFisica({ registro }) {
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {registro.sono_horas != null && <Linha icon={Moon}>{registro.sono_horas} h de sono</Linha>}
         {registro.agua_litros != null && <Linha icon={Droplets}>{registro.agua_litros} L de água</Linha>}
-        {registro.passos != null && <Linha icon={Footprints}>{registro.passos} passos</Linha>}
         {registro.peso_kg != null && <Linha icon={Scale}>{registro.peso_kg} kg</Linha>}
         {registro.exercicio_tipo && (
           <Linha icon={Dumbbell}>

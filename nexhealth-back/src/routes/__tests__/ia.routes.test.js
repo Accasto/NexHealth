@@ -1,13 +1,7 @@
 process.env.DB_NAME = process.env.DB_NAME_TEST || "nexhealth_test";
-process.env.GEMINI_API_KEY = "chave-fake-de-teste";
-process.env.GEMINI_MODEL = "gemini-3.8-flash";
-process.env.OLLAMA_ENABLED = "false";
-process.env.GEMINI_COOLDOWN_MS = "0";
 
 const request = require("supertest");
 
-const env = require("../../config/env");
-const { reiniciarPausaGemini } = require("../../controllers/ia.controller");
 const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
@@ -22,22 +16,20 @@ function autenticado(req) {
   return req.set("Authorization", `Bearer ${token}`);
 }
 
-function respostaGeminiTexto(texto) {
+function respostaOllamaTexto(texto) {
   return {
     ok: true,
-    json: async () => ({
-      candidates: [{ content: { parts: [{ text: texto }] } }],
-    }),
+    status: 200,
+    json: async () => ({ message: { role: "assistant", content: texto } }),
   };
 }
 
-function respostaGeminiFuncao(nome, args) {
+function respostaOllamaFuncao(nome, args) {
   return {
     ok: true,
+    status: 200,
     json: async () => ({
-      candidates: [
-        { content: { parts: [{ functionCall: { name: nome, args } }] } },
-      ],
+      message: { role: "assistant", content: "", tool_calls: [{ function: { name: nome, arguments: args } }] },
     }),
   };
 }
@@ -107,9 +99,9 @@ describe("POST /api/ia/mensagem", () => {
   });
 
   test("responde com texto puro quando o modelo não chama nenhuma ferramenta", async () => {
-    const chamadaGemini = jest
+    const chamadaOllama = jest
       .spyOn(global, "fetch")
-      .mockResolvedValueOnce(respostaGeminiTexto("Oi! Como posso te ajudar hoje?"));
+      .mockResolvedValueOnce(respostaOllamaTexto("Oi! Como posso te ajudar hoje?"));
 
     const resposta = await autenticado(
       request(app).post("/api/ia/mensagem"),
@@ -118,21 +110,37 @@ describe("POST /api/ia/mensagem", () => {
     expect(resposta.status).toBe(200);
     expect(resposta.body.resposta).toBe("Oi! Como posso te ajudar hoje?");
     expect(resposta.body.acoes).toEqual([]);
-    expect(chamadaGemini.mock.calls[0][0]).toContain(
-      "/models/gemini-3.8-flash:generateContent",
+    expect(chamadaOllama.mock.calls[0][0]).toContain(
+      "/api/chat",
     );
+  });
+
+  test("responde uma listagem direto, sem segunda chamada ao modelo, e marca modoLocal", async () => {
+    const espiao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(respostaOllamaFuncao("listar_registros_emocional", {}));
+
+    const resposta = await autenticado(
+      request(app).post("/api/ia/mensagem"),
+    ).send({ mensagem: "mostra meus registros de humor" });
+
+    expect(resposta.status).toBe(200);
+    expect(espiao).toHaveBeenCalledTimes(1);
+    expect(resposta.body.modoLocal).toBe(true);
+    expect(resposta.body.acoes[0].ferramenta).toBe("listar_registros_emocional");
+    expect(resposta.body.resposta).toMatch(/saúde emocional/);
   });
 
   test("executa uma ferramenta de criação e persiste o registro de verdade", async () => {
     jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(
-        respostaGeminiFuncao("criar_registro_emocional", {
+        respostaOllamaFuncao("criar_registro_emocional", {
           data: "2026-09-10",
           humor: 4,
         }),
       )
-      .mockResolvedValueOnce(respostaGeminiTexto("Registrei seu humor de hoje como bom."));
+      .mockResolvedValueOnce(respostaOllamaTexto("Registrei seu humor de hoje como bom."));
 
     const resposta = await autenticado(
       request(app).post("/api/ia/mensagem"),
@@ -153,12 +161,12 @@ describe("POST /api/ia/mensagem", () => {
     jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(
-        respostaGeminiFuncao("atualizar_registro_emocional", {
+        respostaOllamaFuncao("atualizar_registro_emocional", {
           id: registroEmocionalDoOutroId,
           humor: 1,
         }),
       )
-      .mockResolvedValueOnce(respostaGeminiTexto("Feito."));
+      .mockResolvedValueOnce(respostaOllamaTexto("Feito."));
 
     await autenticado(request(app).post("/api/ia/mensagem")).send({
       mensagem: "muda meu humor antigo pra péssimo",
@@ -175,12 +183,12 @@ describe("POST /api/ia/mensagem", () => {
     jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(
-        respostaGeminiFuncao("atualizar_registro_fisica", {
+        respostaOllamaFuncao("atualizar_registro_fisica", {
           id: registroFisicaDoOutroId,
           peso_kg: 1,
         }),
       )
-      .mockResolvedValueOnce(respostaGeminiTexto("Feito."));
+      .mockResolvedValueOnce(respostaOllamaTexto("Feito."));
 
     await autenticado(request(app).post("/api/ia/mensagem")).send({
       mensagem: "muda o peso antigo pra 1kg",
@@ -197,9 +205,9 @@ describe("POST /api/ia/mensagem", () => {
     jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(
-        respostaGeminiFuncao("remover_agendamento", { id: agendamentoDoOutroId }),
+        respostaOllamaFuncao("remover_agendamento", { id: agendamentoDoOutroId }),
       )
-      .mockResolvedValueOnce(respostaGeminiTexto("Feito."));
+      .mockResolvedValueOnce(respostaOllamaTexto("Feito."));
 
     await autenticado(request(app).post("/api/ia/mensagem")).send({
       mensagem: "cancela a consulta de id " + agendamentoDoOutroId,
@@ -215,9 +223,9 @@ describe("POST /api/ia/mensagem", () => {
     jest
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(
-        respostaGeminiFuncao("ler_senha_do_usuario", {}),
+        respostaOllamaFuncao("ler_senha_do_usuario", {}),
       )
-      .mockResolvedValueOnce(respostaGeminiTexto("Não posso fazer isso."));
+      .mockResolvedValueOnce(respostaOllamaTexto("Não posso fazer isso."));
 
     const resposta = await autenticado(
       request(app).post("/api/ia/mensagem"),
@@ -229,7 +237,7 @@ describe("POST /api/ia/mensagem", () => {
 
   test("não entra em loop infinito quando o modelo só chama função sem parar", async () => {
     const espiao = jest.spyOn(global, "fetch").mockImplementation(() =>
-      Promise.resolve(respostaGeminiFuncao("listar_registros_fisica", {})),
+      Promise.resolve(respostaOllamaFuncao("ferramenta_inexistente", {})),
     );
 
     const resposta = await autenticado(
@@ -241,7 +249,7 @@ describe("POST /api/ia/mensagem", () => {
     expect(resposta.body.resposta).toMatch(/complexa demais/);
   });
 
-  test("rejeita mensagem maior que o limite sem nem chamar o Gemini", async () => {
+  test("rejeita mensagem maior que o limite sem nem chamar o modelo", async () => {
     const espiao = jest.spyOn(global, "fetch");
 
     const resposta = await autenticado(
@@ -252,7 +260,7 @@ describe("POST /api/ia/mensagem", () => {
     expect(espiao).not.toHaveBeenCalled();
   });
 
-  test("devolve 502 quando a chamada ao Gemini falha", async () => {
+  test("devolve 502 quando o Ollama não responde", async () => {
     jest.spyOn(global, "fetch").mockResolvedValueOnce({
       ok: false,
       status: 500,
@@ -264,114 +272,6 @@ describe("POST /api/ia/mensagem", () => {
     ).send({ mensagem: "oi" });
 
     expect(resposta.status).toBe(502);
-  });
-});
-
-function respostaOllamaTexto(texto) {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => ({ message: { role: "assistant", content: texto } }),
-  };
-}
-
-describe("fallback para o Ollama local", () => {
-  beforeEach(() => {
-    env.ollamaEnabled = true;
-  });
-
-  afterEach(() => {
-    env.ollamaEnabled = false;
-    env.geminiCooldownMs = 0;
-    reiniciarPausaGemini();
-  });
-
-  test("responde pelo Ollama e marca modoLocal quando o Gemini falha", async () => {
-    const espiao = jest
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "erro interno" })
-      .mockResolvedValueOnce(respostaOllamaTexto("Oi, aqui é o modo local."));
-
-    const resposta = await autenticado(
-      request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "oi" });
-
-    expect(resposta.status).toBe(200);
-    expect(resposta.body.resposta).toBe("Oi, aqui é o modo local.");
-    expect(resposta.body.modoLocal).toBe(true);
-    expect(espiao.mock.calls[1][0]).toContain("/api/chat");
-  });
-
-  test("pula o Gemini por um tempo depois de uma falha e vai direto ao Ollama", async () => {
-    env.geminiCooldownMs = 60000;
-    const espiao = jest
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "erro interno" })
-      .mockResolvedValueOnce(respostaOllamaTexto("Primeira pelo local."))
-      .mockResolvedValueOnce(respostaOllamaTexto("Segunda pelo local."));
-
-    const primeira = await autenticado(request(app).post("/api/ia/mensagem")).send({ mensagem: "oi" });
-    const segunda = await autenticado(request(app).post("/api/ia/mensagem")).send({ mensagem: "e agora?" });
-
-    expect(primeira.body.modoLocal).toBe(true);
-    expect(segunda.body.resposta).toBe("Segunda pelo local.");
-    expect(segunda.body.modoLocal).toBe(true);
-    expect(espiao).toHaveBeenCalledTimes(3);
-    expect(espiao.mock.calls[2][0]).toContain("/api/chat");
-  });
-
-  test("volta a tentar o Gemini quando a pausa está desligada", async () => {
-    env.geminiCooldownMs = 0;
-    const espiao = jest
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "erro interno" })
-      .mockResolvedValueOnce(respostaOllamaTexto("Primeira pelo local."))
-      .mockResolvedValueOnce(respostaGeminiTexto("De volta pela nuvem."));
-
-    await autenticado(request(app).post("/api/ia/mensagem")).send({ mensagem: "oi" });
-    const segunda = await autenticado(request(app).post("/api/ia/mensagem")).send({ mensagem: "e agora?" });
-
-    expect(segunda.body.resposta).toBe("De volta pela nuvem.");
-    expect(segunda.body.modoLocal).toBe(false);
-    expect(espiao).toHaveBeenCalledTimes(3);
-  });
-
-  test("não marca modoLocal quando o Gemini responde normalmente", async () => {
-    jest.spyOn(global, "fetch").mockResolvedValueOnce(respostaGeminiTexto("Oi pela nuvem."));
-
-    const resposta = await autenticado(
-      request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "oi" });
-
-    expect(resposta.status).toBe(200);
-    expect(resposta.body.modoLocal).toBe(false);
-  });
-
-  test("devolve 502 quando Gemini e Ollama falham", async () => {
-    jest
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "erro interno" })
-      .mockRejectedValueOnce(new Error("conexão recusada"));
-
-    const resposta = await autenticado(
-      request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "oi" });
-
-    expect(resposta.status).toBe(502);
-  });
-
-  test("não refaz no Ollama uma conversa em que o Gemini já alterou dados", async () => {
-    const espiao = jest
-      .spyOn(global, "fetch")
-      .mockResolvedValueOnce(respostaGeminiFuncao("criar_registro_emocional", { data: "2026-09-10", humor: 4 }))
-      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "erro interno" });
-
-    const resposta = await autenticado(
-      request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "registra humor 4" });
-
-    expect(resposta.status).toBe(502);
-    expect(espiao).toHaveBeenCalledTimes(2);
   });
 });
 

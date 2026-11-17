@@ -22,10 +22,6 @@ const validacoesCampos = [
     .optional({ nullable: true })
     .isFloat({ min: 0, max: 20 })
     .withMessage("agua_litros deve estar entre 0 e 20."),
-  body("passos")
-    .optional({ nullable: true })
-    .isInt({ min: 0 })
-    .withMessage("passos deve ser um número inteiro positivo."),
   body("peso_kg")
     .optional({ nullable: true })
     .isFloat({ min: 0, max: 400 })

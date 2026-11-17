@@ -2,35 +2,19 @@ const env = require("../config/env");
 
 const MAX_ITERACOES = 6;
 
-function converterEsquema(no) {
-  if (Array.isArray(no)) return no.map(converterEsquema);
-  if (no && typeof no === "object") {
-    const saida = {};
-    for (const [chave, valor] of Object.entries(no)) {
-      saida[chave] = chave === "type" && typeof valor === "string" ? valor.toLowerCase() : converterEsquema(valor);
-    }
-    return saida;
-  }
-  return no;
-}
-
 function paraFerramentasOllama(tools) {
   return tools.map((ferramenta) => ({
     type: "function",
     function: {
       name: ferramenta.name,
       description: ferramenta.description,
-      parameters: converterEsquema(ferramenta.parameters),
+      parameters: ferramenta.parameters,
     },
   }));
 }
 
 function paraMensagensOllama(systemInstruction, historico) {
-  const mensagens = historico.map((item) => ({
-    role: item.role === "model" ? "assistant" : "user",
-    content: (item.parts || []).map((parte) => parte.text || "").join(""),
-  }));
-  return [{ role: "system", content: systemInstruction }, ...mensagens];
+  return [{ role: "system", content: systemInstruction }, ...historico];
 }
 
 function lerArgumentos(argumentos) {
@@ -115,7 +99,7 @@ async function conversarComOllama(mensagens, ferramentas) {
   });
 }
 
-async function chamarOllama({ systemInstruction, historico, tools, executarFerramenta }) {
+async function chamarOllama({ systemInstruction, historico, tools, executarFerramenta, respostaDireta }) {
   const mensagens = paraMensagensOllama(systemInstruction, historico);
   const ferramentas = paraFerramentasOllama(tools);
   const nomesFerramentas = tools.map((ferramenta) => ferramenta.name);
@@ -152,6 +136,8 @@ async function chamarOllama({ systemInstruction, historico, tools, executarFerra
 
     mensagens.push({ role: "assistant", content: conteudoModelo, tool_calls: chamadasFuncao });
 
+    const inicioDaRodada = acoes.length;
+
     for (const chamada of chamadasFuncao) {
       const nome = chamada.function?.name;
       const args = lerArgumentos(chamada.function?.arguments);
@@ -164,6 +150,9 @@ async function chamarOllama({ systemInstruction, historico, tools, executarFerra
       acoes.push({ ferramenta: nome, args, resultado });
       mensagens.push({ role: "tool", tool_name: nome, content: JSON.stringify(resultado) });
     }
+
+    const direta = respostaDireta ? respostaDireta(acoes.slice(inicioDaRodada)) : null;
+    if (direta) return { texto: direta, acoes };
   }
 
   return {
@@ -173,7 +162,6 @@ async function chamarOllama({ systemInstruction, historico, tools, executarFerra
 }
 
 async function aquecerOllama() {
-  if (!env.ollamaEnabled) return false;
   try {
     const resposta = await fetch(`${env.ollamaUrl}/api/generate`, {
       method: "POST",

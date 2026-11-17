@@ -37,7 +37,6 @@ CREATE TABLE IF NOT EXISTS saude_fisica (
     data DATE NOT NULL,
     sono_horas NUMERIC(4, 2),
     agua_litros NUMERIC(4, 2),
-    passos INTEGER,
     peso_kg NUMERIC(5, 2),
     exercicio_tipo VARCHAR(60),
     exercicio_min INTEGER,

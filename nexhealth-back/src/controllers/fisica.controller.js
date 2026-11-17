@@ -5,7 +5,6 @@ const CAMPOS = [
   "data",
   "sono_horas",
   "agua_litros",
-  "passos",
   "peso_kg",
   "exercicio_tipo",
   "exercicio_min",
@@ -25,7 +24,6 @@ const criar = asyncHandler(async (req, res) => {
     data,
     sono_horas,
     agua_litros,
-    passos,
     peso_kg,
     exercicio_tipo,
     exercicio_min,
@@ -34,15 +32,14 @@ const criar = asyncHandler(async (req, res) => {
 
   const resultado = await pool.query(
     `INSERT INTO saude_fisica
-      (user_id, data, sono_horas, agua_litros, passos, peso_kg, exercicio_tipo, exercicio_min, observacoes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      (user_id, data, sono_horas, agua_litros, peso_kg, exercicio_tipo, exercicio_min, observacoes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
     [
       req.user.id,
       data,
       sono_horas ?? null,
       agua_litros ?? null,
-      passos ?? null,
       peso_kg ?? null,
       exercicio_tipo ?? null,
       exercicio_min ?? null,
@@ -71,15 +68,14 @@ const atualizar = asyncHandler(async (req, res) => {
 
   const resultado = await pool.query(
     `UPDATE saude_fisica SET
-      data = $1, sono_horas = $2, agua_litros = $3, passos = $4, peso_kg = $5,
-      exercicio_tipo = $6, exercicio_min = $7, observacoes = $8
-     WHERE id = $9 AND user_id = $10
+      data = $1, sono_horas = $2, agua_litros = $3, peso_kg = $4,
+      exercicio_tipo = $5, exercicio_min = $6, observacoes = $7
+     WHERE id = $8 AND user_id = $9
      RETURNING *`,
     [
       atualizado.data,
       atualizado.sono_horas,
       atualizado.agua_litros,
-      atualizado.passos,
       atualizado.peso_kg,
       atualizado.exercicio_tipo,
       atualizado.exercicio_min,

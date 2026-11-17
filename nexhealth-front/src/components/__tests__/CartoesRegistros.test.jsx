@@ -28,7 +28,7 @@ describe("CartoesRegistros", () => {
       {
         tipo: "fisica",
         titulo: "Saúde física",
-        itens: [{ id: 1, data: "2026-11-03", sono_horas: 7.5, agua_litros: 2, passos: null }],
+        itens: [{ id: 1, data: "2026-11-03", sono_horas: 7.5, agua_litros: 2, peso_kg: null }],
       },
     ];
     render(<CartoesRegistros grupos={grupos} />);
@@ -36,7 +36,7 @@ describe("CartoesRegistros", () => {
     expect(screen.getByText("03/11/2026")).toBeInTheDocument();
     expect(screen.getByText(/7.5 h de sono/)).toBeInTheDocument();
     expect(screen.getByText(/2 L de água/)).toBeInTheDocument();
-    expect(screen.queryByText(/passos/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/kg/)).not.toBeInTheDocument();
   });
 
   test("mostra título e status do compromisso da agenda", () => {
