@@ -23,22 +23,23 @@ Sistema full-stack de monitoramento de saúde pessoal — sono, água, exercíci
 ```
 ┌─────────────────────┐        HTTP/REST         ┌──────────────────────┐
 │   nexhealth-front    │ ───────────────────────▶ │    nexhealth-back     │
-│  React 19 + Vite SPA │ ◀─────────────────────── │  Express 5 + SQLite   │
+│  React 19 + Vite SPA │ ◀─────────────────────── │ Express 5 + PostgreSQL│
 │  localhost:5173      │        Socket.io         │  localhost:3333       │
 └─────────────────────┘                           └──────────────────────┘
 ```
 
-O frontend é uma SPA que consome a API via Axios (`src/lib/api.js`) e mantém uma conexão Socket.io para eventos em tempo real. O backend expõe rotas REST versionadas sob `/api`, persiste em SQLite (arquivo local) e roda migrações automaticamente na subida do servidor.
+O frontend é uma SPA que consome a API via Axios (`src/lib/api.js`) e mantém uma conexão Socket.io para eventos em tempo real. O backend expõe rotas REST sob `/api`, persiste em PostgreSQL e roda migrações automaticamente na subida do servidor. O assistente de IA usa Ollama local.
 
 ## Stack técnica
 
 **Backend** (`nexhealth-back`)
 - Node.js + Express 5
-- SQLite (`sqlite` + `sqlite3`)
+- PostgreSQL (`pg`)
 - Autenticação via JWT (`jsonwebtoken`) + hash de senha (`bcryptjs`)
 - `express-validator` para validação de payloads
 - `helmet`, `cors` e `express-rate-limit` para segurança básica de borda
 - `socket.io` para eventos em tempo real
+- Ollama para o assistente de IA local
 - Jest + Supertest para testes
 
 **Frontend** (`nexhealth-front`)
@@ -64,11 +65,10 @@ NexHealth/
 │   │   ├── controllers/         # regra de negócio por domínio
 │   │   ├── routes/               # definição de rotas + validação de entrada
 │   │   ├── middleware/          # authGuard, validate, errorHandler
-│   │   ├── services/             # token.service (JWT), gemini.service (IA)
+│   │   ├── services/             # token.service (JWT), Ollama e ferramentas da IA
 │   │   ├── sockets/               # handlers de Socket.io
-│   │   ├── db/                   # connection.js + migrate.js (schema SQLite)
+│   │   ├── db/                   # conexão PostgreSQL + migrações
 │   │   └── utils/                # asyncHandler
-│   └── data/                     # arquivo .db do SQLite (gerado em runtime)
 └── nexhealth-front/
     └── src/
         ├── components/           # componentes de UI reutilizáveis
@@ -100,7 +100,7 @@ cp .env.example .env
 npm run dev                  # sobe em :5173
 ```
 
-O backend cria o banco SQLite em `nexhealth-back/data/nexhealth.db` na primeira execução e semeia um usuário demo (`demo@nexhealth.local`, id `1`) usado pelas rotas de saúde física enquanto a autenticação por rota ainda não está totalmente amarrada (ver [Limitações conhecidas](#limitações-conhecidas--dívida-técnica)).
+O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`; configure um banco acessível antes de iniciar a API.
 
 ## Variáveis de ambiente
 
@@ -110,13 +110,20 @@ O backend cria o banco SQLite em `nexhealth-back/data/nexhealth.db` na primeira 
 |---|---|---|
 | `NODE_ENV` | `development` | ambiente de execução |
 | `PORT` | `3333` | porta do servidor HTTP |
-| `DB_PATH` | `./data/nexhealth.db` | caminho do arquivo SQLite |
+| `DB_HOST` | `localhost` | endereço do PostgreSQL |
+| `DB_PORT` | `5432` (no `.env.example`, `5433`) | porta do PostgreSQL |
+| `DB_NAME` | `nexhealth` | banco da aplicação |
+| `DB_NAME_TEST` | `nexhealth_test` | banco usado pelos testes |
+| `DB_USER` | `postgres` | usuário do PostgreSQL |
+| `DB_PASSWORD` | — | senha do PostgreSQL |
 | `JWT_SECRET` | *(obrigatório em produção)* | segredo usado para assinar/verificar o JWT |
 | `JWT_EXPIRES_IN` | `7d` | validade do token |
 | `CORS_ORIGIN` | `http://localhost:5173` | origem permitida pelo CORS |
-| `GEMINI_API_KEY` | — | chave da API Gemini (assistente de IA) |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | modelo Gemini usado pelo assistente |
-| `GEMINI_FALLBACK_MODEL` | `gemini-2.5-flash` | modelo alternativo usado se o principal estiver indisponível (503) |
+| `OLLAMA_URL` | `http://localhost:11434` | endereço do Ollama |
+| `OLLAMA_MODEL` | `llama3.2:3b` | modelo usado pelo assistente |
+| `OLLAMA_NUM_CTX` | `4096` | tamanho do contexto |
+| `OLLAMA_KEEP_ALIVE` | `30m` | tempo para manter o modelo carregado |
+| `OLLAMA_TIMEOUT_MS` | `120000` | timeout das chamadas ao Ollama |
 
 **`nexhealth-front/.env`**
 
@@ -145,11 +152,11 @@ O backend cria o banco SQLite em `nexhealth-back/data/nexhealth.db` na primeira 
 
 ## Modelo de dados
 
-Schema SQLite (criado por `src/db/migrate.js`, executado automaticamente no boot):
+Schema PostgreSQL (criado por `src/db/migrate.js`, executado automaticamente no boot):
 
 - **`users`** — `id`, `name`, `email` (único), `password_hash`, `created_at`
 - **`agenda`** — consultas médicas: `titulo`, `especialidade`, `data_hora`, `local`, `observacoes`, `status`, vinculada a `user_id`
-- **`saude_fisica`** — registros diários: `data`, `sono_horas`, `agua_litros`, `passos`, `peso_kg`, `exercicio_tipo`, `exercicio_min`, `observacoes`
+- **`saude_fisica`** — registros diários: `data`, `sono_horas`, `agua_litros`, `peso_kg`, `exercicio_tipo`, `exercicio_min`, `observacoes`
 - **`saude_emocional`** — `data`, `humor`, `estresse`, `nota`
 - **`ia_mensagens`** — histórico de chat com a IA: `role` (`user`/`assistant`), `conteudo`
 
