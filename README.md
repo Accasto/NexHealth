@@ -28,7 +28,7 @@ Sistema full-stack de monitoramento de saúde pessoal — sono, água, exercíci
 └─────────────────────┘                           └──────────────────────┘
 ```
 
-O frontend é uma SPA que consome a API via Axios (`src/lib/api.js`) e mantém uma conexão Socket.io para eventos em tempo real. O backend expõe rotas REST sob `/api`, persiste em PostgreSQL e roda migrações automaticamente na subida do servidor. O assistente de IA usa Ollama local.
+O frontend é uma SPA que consome a API via Axios (`src/lib/api.js`) e possui preparação para uma conexão Socket.io em tempo real. O backend expõe rotas REST sob `/api`, persiste em PostgreSQL e roda migrações automaticamente na subida do servidor. O assistente de IA usa Ollama local.
 
 ## Stack técnica
 
@@ -66,7 +66,7 @@ NexHealth/
 │   │   ├── routes/               # definição de rotas + validação de entrada
 │   │   ├── middleware/          # authGuard, validate, errorHandler
 │   │   ├── services/             # token.service (JWT), Ollama e ferramentas da IA
-│   │   ├── sockets/               # handlers de Socket.io
+│   │   ├── sockets/               # handler de Socket.io preparado, ainda não registrado
 │   │   ├── db/                   # conexão PostgreSQL + migrações
 │   │   └── utils/                # asyncHandler
 └── nexhealth-front/
@@ -199,7 +199,13 @@ Base URL: `http://localhost:3333/api`
 
 ## Tempo real (Socket.io)
 
-Existe um handler dedicado em `src/sockets/index.js` (`registerSockets`) que autentica a conexão via `socket.handshake.auth.token` e coloca o socket numa room `user:<id>`. **Esse handler não está conectado ao bootstrap do servidor** — `src/index.js` cria a instância do `Server` e registra um listener de conexão próprio, mais simples, sem autenticação. Ou seja, hoje o Socket.io funciona (conexão/desconexão), mas sem as rooms por usuário nem a validação de token que `sockets/index.js` implementa.
+O projeto possui suporte base ao Socket.io no backend e no frontend:
+
+- O backend cria uma instância do `Server` em `src/index.js` e aceita conexões, registrando apenas os eventos de conexão e desconexão.
+- O frontend possui o hook `src/hooks/useSocket.js`, que cria a conexão com `socket.io-client` e envia o token em `socket.handshake.auth.token`.
+- Existe um handler em `src/sockets/index.js` (`registerSockets`) que valida o token, associa o usuário ao socket e o coloca na room `user:<id>`.
+- **O handler `registerSockets` ainda não está conectado ao bootstrap do servidor**. Por isso, o servidor ativo não valida o token nem utiliza rooms por usuário.
+- **O hook `useSocket` ainda não é utilizado por nenhum componente**, então não há atualmente eventos de aplicação enviados ou recebidos pelo frontend além da preparação técnica da conexão.
 
 ## Testes
 
