@@ -5,3 +5,6 @@ dist/
 .DS_Store
 *db-wal
 *db-shm
+test-results/
+playwright-report/
+blob-report/
