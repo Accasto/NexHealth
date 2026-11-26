@@ -4,6 +4,7 @@ const app = require("./app");
 const env = require("./config/env");
 const { aquecerOllama } = require("./services/ollama.service");
 const { migrate } = require("./db/migrate");
+const { registerSockets } = require("./sockets");
 const {
     purgarTentativasAntigas,
     purgarRefreshTokensAntigos,
@@ -27,12 +28,7 @@ async function start() {
         cors: { origin: env.corsOrigin, credentials: true },
     });
 
-    io.on("connection", (socket) => {
-        console.log("Cliente conectado:", socket.id);
-        socket.on("disconnect", () => {
-            console.log("Cliente desconectado:", socket.id);
-        });
-    });
+    registerSockets(io);
 
     app.set("io", io);
 

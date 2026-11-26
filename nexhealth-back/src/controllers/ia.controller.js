@@ -7,6 +7,7 @@ const {
   construirInstrucaoCompacta,
 } = require("../services/assistenteLocal");
 const ferramentas = require("../services/ferramentasIA");
+const { emitirAtualizacao } = require("../utils/socketEvents");
 
 const MAX_HISTORICO = 20;
 
@@ -212,6 +213,14 @@ function areaDaFerramenta(nome) {
   return AREAS[sufixo] || "seus registros";
 }
 
+function areaSocketDaFerramenta(nome) {
+  if (nome.includes("fisica")) return "fisica";
+  if (nome.includes("alimentacao")) return "alimentacao";
+  if (nome.includes("emocional")) return "emocional";
+  if (nome.includes("agenda")) return "agenda";
+  return null;
+}
+
 function respostaDiretaDasAcoes(acoes) {
   if (acoes.length === 0 || acoes.some((acao) => !acao.resultado || acao.resultado.erro)) return null;
   const frases = acoes.map((acao) => {
@@ -293,6 +302,20 @@ const conversar = asyncHandler(async (req, res) => {
     "INSERT INTO ia_mensagens (user_id, role, conteudo) VALUES ($1, 'assistant', $2)",
     [userId, resultado.texto],
   );
+  emitirAtualizacao(req, "ia", "mensagem", null);
+
+  const houveMutacao = resultado.acoes?.some(
+    (acao) =>
+      !acao.resultado?.erro &&
+      /^(criar|atualizar|remover)/.test(acao.ferramenta),
+  );
+
+  if (houveMutacao) {
+    const area = resultado.acoes
+      .map((acao) => areaSocketDaFerramenta(acao.ferramenta))
+      .find(Boolean);
+    if (area) emitirAtualizacao(req, area, "alterado_por_ia", null);
+  }
 
   res.json({ resposta: resultado.texto, acoes: resultado.acoes, modoLocal: true });
 });

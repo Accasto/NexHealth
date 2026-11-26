@@ -106,6 +106,14 @@ function SaudeEmocional() {
     };
   }, []);
 
+  useEffect(() => {
+    function atualizarQuandoDadosMudarem(event) {
+      if (event.detail?.area === "emocional") carregar();
+    }
+    window.addEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+  }, []);
+
   function handleChange(campo, valor) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }

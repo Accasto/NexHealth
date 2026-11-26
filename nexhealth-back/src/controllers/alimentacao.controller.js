@@ -1,5 +1,6 @@
 const { pool } = require("../db/connection");
 const { asyncHandler } = require("../utils/asyncHandler");
+const { emitirAtualizacao } = require("../utils/socketEvents");
 
 const listar = asyncHandler(async (req, res) => {
   const resultado = await pool.query(
@@ -19,6 +20,7 @@ const criar = asyncHandler(async (req, res) => {
     [req.user.id, data, refeicao, descricao],
   );
 
+  emitirAtualizacao(req, "alimentacao", "criado", resultado.rows[0]);
   res.status(201).json(resultado.rows[0]);
 });
 
@@ -45,6 +47,7 @@ const atualizar = asyncHandler(async (req, res) => {
     [data, refeicao, descricao, req.params.id, req.user.id],
   );
 
+  emitirAtualizacao(req, "alimentacao", "atualizado", resultado.rows[0]);
   res.json(resultado.rows[0]);
 });
 
@@ -62,6 +65,7 @@ const remover = asyncHandler(async (req, res) => {
     req.params.id,
     req.user.id,
   ]);
+  emitirAtualizacao(req, "alimentacao", "removido", { id: Number(req.params.id) });
   res.status(204).send();
 });
 

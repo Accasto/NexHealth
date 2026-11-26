@@ -51,6 +51,15 @@ function AlimentacaoTab() {
     };
   }, []);
 
+  useEffect(() => {
+    function atualizarQuandoDadosMudarem(event) {
+      if (event.detail?.area !== "alimentacao") return;
+      api.get("/alimentacao").then(({ data }) => setRegistros(data)).catch((e) => setErro(e.message));
+    }
+    window.addEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+  }, []);
+
   function handleChange(campo, valor) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }

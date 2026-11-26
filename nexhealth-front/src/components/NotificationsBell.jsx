@@ -1,11 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 
-const notificacoes = [];
-
 function NotificationsBell({ light = false }) {
   const [open, setOpen] = useState(false);
+  const [notificacoes, setNotificacoes] = useState([]);
   const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    function receberAtualizacao(event) {
+      const payload = event.detail;
+      const nomes = {
+        fisica: "saúde física",
+        alimentacao: "alimentação",
+        emocional: "saúde emocional",
+        agenda: "agenda médica",
+        ia: "assistente IA",
+      };
+      setNotificacoes((atuais) => [
+        ...atuais.slice(-9),
+        {
+          id: `${payload.at}-${payload.area}-${payload.acao}`,
+          texto: `Registros de ${nomes[payload.area] || "saúde"} foram ${payload.acao === "removido" ? "removidos" : "atualizados"}.`,
+        },
+      ]);
+    }
+
+    window.addEventListener("nexhealth:dados-atualizados", receberAtualizacao);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", receberAtualizacao);
+  }, []);
 
   useEffect(() => {
     function onClickOutside(event) {

@@ -1,7 +1,19 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import { useEffect } from "react";
+import { useSocket } from "../hooks/useSocket";
 
 function Layout() {
+  const { on } = useSocket();
+
+  useEffect(() => {
+    return on("dados:atualizados", (payload) => {
+      window.dispatchEvent(
+        new CustomEvent("nexhealth:dados-atualizados", { detail: payload }),
+      );
+    });
+  }, [on]);
+
   return (
     <div className="relative flex min-h-screen bg-linear-to-br from-blue-50 via-white to-sky-50">
       <div

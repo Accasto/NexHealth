@@ -3,20 +3,16 @@ const { verifyToken } = require("../services/token.service");
 function registerSockets(io) {
   io.use((socket, next) => {
     const token = socket.handshake.auth?.token;
-
-    if (!token) {
-      socket.userId = null;
-      return next();
-    }
+    if (!token) return next(new Error("Token não informado."));
 
     try {
       const payload = verifyToken(token);
-      socket.userId = payload.sub;
+      if (!payload.sub) return next(new Error("Token inválido."));
+      socket.userId = String(payload.sub);
+      return next();
     } catch {
-      socket.userId = null;
+      return next(new Error("Token inválido."));
     }
-
-    next();
   });
 
   io.on("connection", (socket) => {

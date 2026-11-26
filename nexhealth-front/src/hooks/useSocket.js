@@ -30,8 +30,9 @@ function useSocket() {
   }, []);
 
   const on = useCallback((event, handler) => {
-    socketRef.current?.on(event, handler);
-    return () => socketRef.current?.off(event, handler);
+    const instance = socketRef.current;
+    instance?.on(event, handler);
+    return () => instance?.off(event, handler);
   }, []);
 
   return { connected, emit, on };

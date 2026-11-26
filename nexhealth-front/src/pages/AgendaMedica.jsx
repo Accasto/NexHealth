@@ -95,6 +95,14 @@ function AgendaMedica() {
     };
   }, []);
 
+  useEffect(() => {
+    function atualizarQuandoDadosMudarem(event) {
+      if (event.detail?.area === "agenda") carregar();
+    }
+    window.addEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+  }, []);
+
   function handleChange(campo, valor) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }

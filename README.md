@@ -66,7 +66,7 @@ NexHealth/
 │   │   ├── routes/               # definição de rotas + validação de entrada
 │   │   ├── middleware/          # authGuard, validate, errorHandler
 │   │   ├── services/             # token.service (JWT), Ollama e ferramentas da IA
-│   │   ├── sockets/               # handler de Socket.io preparado, ainda não registrado
+│   │   ├── sockets/               # autenticação e rooms por usuário no Socket.io
 │   │   ├── db/                   # conexão PostgreSQL + migrações
 │   │   └── utils/                # asyncHandler
 └── nexhealth-front/
@@ -80,7 +80,7 @@ NexHealth/
         └── lib/api.js             # instância do Axios com interceptors
 ```
 
-Alguns módulos do backend (`agenda`, `emocional`, `ia`) têm rotas/controllers criados mas ainda vazios — são os próximos domínios a implementar; hoje só `auth` e `fisica` estão funcionais de ponta a ponta.
+O backend já implementa autenticação, saúde física, alimentação, saúde emocional, agenda médica, conta e assistente de IA. As principais integrações restantes são envio de e-mail e mudanças de segurança reservadas para a próxima etapa.
 
 ## Como rodar o projeto
 
@@ -111,7 +111,7 @@ O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`;
 | `NODE_ENV` | `development` | ambiente de execução |
 | `PORT` | `3333` | porta do servidor HTTP |
 | `DB_HOST` | `localhost` | endereço do PostgreSQL |
-| `DB_PORT` | `5432` (no `.env.example`, `5433`) | porta do PostgreSQL |
+| `DB_PORT` | `5432` (`5433` no exemplo do Docker) | porta do PostgreSQL |
 | `DB_NAME` | `nexhealth` | banco da aplicação |
 | `DB_NAME_TEST` | `nexhealth_test` | banco usado pelos testes |
 | `DB_USER` | `postgres` | usuário do PostgreSQL |
@@ -186,7 +186,13 @@ Base URL: `http://localhost:3333/api`
 |---|---|---|
 | GET | `/health` | healthcheck simples (`{ status, ambiente }`) |
 
-`agenda`, `emocional` e `ia` têm rotas registradas no roteador mas ainda sem implementação (controllers vazios).
+Domínios adicionais também possuem endpoints autenticados:
+
+- `/api/alimentacao`: registros de refeições.
+- `/api/agenda`: consultas e compromissos médicos.
+- `/api/emocional`: registros de humor e estresse.
+- `/api/conta`: dados exportáveis, alteração de e-mail/senha e exclusão da conta.
+- `/api/ia/mensagem` e `/api/ia/mensagens`: conversa e histórico com o Ollama local.
 
 ## Autenticação
 
@@ -195,17 +201,17 @@ Base URL: `http://localhost:3333/api`
 - `authGuard` (middleware) exige header `Authorization: Bearer <token>` e injeta `req.user`.
 - No frontend, o token é guardado em `localStorage` (`nexhealth:token`) e anexado automaticamente pelo interceptor do Axios.
 
-> **Nota de segurança:** por enquanto essa é uma implementação simplificada e proposital, adequada ao estágio atual do TCC — não representa a versão final de produção. Entre os pontos que ainda não seguem uma lógica de autenticação robusta: o token fica em `localStorage` (exposto a XSS, diferente de um cookie `httpOnly`), as rotas de `saude_fisica` não passam por `authGuard` e usam um `DEMO_USER_ID` fixo em vez do usuário do token, e o `AuthContext` do frontend não expõe `token`/`isAuthenticated` diretamente. Esses pontos são conhecidos e devem ser endereçados antes de qualquer uso real com dados sensíveis.
+> **Nota de segurança:** por enquanto essa é uma implementação adequada ao estágio atual do TCC, mas ainda não representa uma versão final de produção. O access token continua em `localStorage` (exposto a XSS, diferente de um cookie `httpOnly`), e o fluxo de senha/conta pode receber reforços adicionais antes de uso com dados sensíveis reais.
 
 ## Tempo real (Socket.io)
 
 O projeto possui suporte base ao Socket.io no backend e no frontend:
 
-- O backend cria uma instância do `Server` em `src/index.js` e aceita conexões, registrando apenas os eventos de conexão e desconexão.
-- O frontend possui o hook `src/hooks/useSocket.js`, que cria a conexão com `socket.io-client` e envia o token em `socket.handshake.auth.token`.
-- Existe um handler em `src/sockets/index.js` (`registerSockets`) que valida o token, associa o usuário ao socket e o coloca na room `user:<id>`.
-- **O handler `registerSockets` ainda não está conectado ao bootstrap do servidor**. Por isso, o servidor ativo não valida o token nem utiliza rooms por usuário.
-- **O hook `useSocket` ainda não é utilizado por nenhum componente**, então não há atualmente eventos de aplicação enviados ou recebidos pelo frontend além da preparação técnica da conexão.
+- - O backend cria uma instância do `Server` em `src/index.js` e registra o handler `registerSockets`.
+- O frontend utiliza o hook `src/hooks/useSocket.js` no layout autenticado e envia o access token em `socket.handshake.auth.token`.
+- O handler valida o JWT, associa o usuário ao socket e o coloca na room `user:<id>`.
+- Após criar, atualizar ou remover registros, a API envia o evento `dados:atualizados` apenas para os sockets do usuário.
+- O layout recebe esse evento e atualiza as páginas abertas, além de alimentar a sino de notificações.
 
 ## Testes
 
@@ -232,8 +238,6 @@ Como os steps de uma job do GitHub Actions rodam em sequência e param no primei
 
 ## Limitações conhecidas / dívida técnica
 
-- `agenda`, `emocional` e `ia` (controllers e rotas) ainda não têm implementação.
-- Rotas de `saude_fisica` não usam `authGuard`; todo registro é lido/escrito sob um `DEMO_USER_ID` fixo (= 1).
-- `sockets/index.js` (autenticação de socket por usuário) existe mas não está conectado em `index.js`.
+- O envio de e-mail para recuperação de senha ainda não está implementado; o backend registra o link no console.
+- O access token continua armazenado em `localStorage`; migrar para cookies `HttpOnly` está planejado para uma etapa posterior.
 - `MetricCard.jsx` não é usado por nenhuma página hoje — `SonoCard`, `AguaCard` e `ExercicioCard` implementam sua própria UI em vez de compor esse componente genérico.
-- Token JWT fica em `localStorage` no frontend (ver nota em [Autenticação](#autenticação)).

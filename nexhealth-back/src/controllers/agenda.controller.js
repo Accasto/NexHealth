@@ -1,5 +1,6 @@
 const { pool } = require("../db/connection");
 const { asyncHandler } = require("../utils/asyncHandler");
+const { emitirAtualizacao } = require("../utils/socketEvents");
 
 const CAMPOS = ["titulo", "especialidade", "data_hora", "local", "observacoes", "status"];
 
@@ -30,6 +31,7 @@ const criar = asyncHandler(async (req, res) => {
     ],
   );
 
+  emitirAtualizacao(req, "agenda", "criado", resultado.rows[0]);
   res.status(201).json(resultado.rows[0]);
 });
 
@@ -66,6 +68,7 @@ const atualizar = asyncHandler(async (req, res) => {
     ],
   );
 
+  emitirAtualizacao(req, "agenda", "atualizado", resultado.rows[0]);
   res.json(resultado.rows[0]);
 });
 
@@ -83,6 +86,7 @@ const remover = asyncHandler(async (req, res) => {
     req.params.id,
     req.user.id,
   ]);
+  emitirAtualizacao(req, "agenda", "removido", { id: Number(req.params.id) });
   res.status(204).send();
 });
 

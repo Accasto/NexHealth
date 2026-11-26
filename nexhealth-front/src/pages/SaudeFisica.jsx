@@ -109,6 +109,14 @@ function SaudeFisica() {
     };
   }, []);
 
+  useEffect(() => {
+    function atualizarQuandoDadosMudarem(event) {
+      if (event.detail?.area === "fisica") carregar();
+    }
+    window.addEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", atualizarQuandoDadosMudarem);
+  }, []);
+
   function handleChange(campo, valor) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }

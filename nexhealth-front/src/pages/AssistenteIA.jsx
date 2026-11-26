@@ -134,6 +134,19 @@ function AssistenteIA() {
   }, []);
 
   useEffect(() => {
+    function atualizarMensagens(event) {
+      if (event.detail?.area !== "ia") return;
+      api.get("/ia/mensagens").then(({ data }) => {
+        setMensagens(
+          data.map((m) => ({ autor: m.role === "assistant" ? "assistant" : "user", texto: m.conteudo })),
+        );
+      }).catch((e) => setErro(e.message));
+    }
+    window.addEventListener("nexhealth:dados-atualizados", atualizarMensagens);
+    return () => window.removeEventListener("nexhealth:dados-atualizados", atualizarMensagens);
+  }, []);
+
+  useEffect(() => {
     fimDaListaRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [mensagens, enviando]);
 
