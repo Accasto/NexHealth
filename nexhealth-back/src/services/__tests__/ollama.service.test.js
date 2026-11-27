@@ -1,5 +1,9 @@
 const env = require("../../config/env");
-const { chamarOllama, aquecerOllama } = require("../ollama.service");
+const {
+  chamarOllama,
+  aquecerOllama,
+  textoVisivelDaResposta,
+} = require("../ollama.service");
 
 function resposta(status, body) {
   return {
@@ -44,6 +48,107 @@ describe("chamarOllama", () => {
     expect(resultado.acoes).toEqual([]);
     expect(requisicao).toHaveBeenCalledTimes(1);
     expect(requisicao.mock.calls[0][0]).toBe(`${env.ollamaUrl}/api/chat`);
+  });
+
+  test("extrai uma resposta textual quando o modelo a envolve em JSON", async () => {
+    const requisicao = jest.spyOn(global, "fetch").mockResolvedValueOnce(
+      resposta(200, {
+        message: {
+          role: "assistant",
+          content: '```json\n{"resposta":"Seus registros estão atualizados."}\n```',
+        },
+      }),
+    );
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [],
+      executarFerramenta: jest.fn(),
+    });
+
+    expect(resultado.texto).toBe("Seus registros estão atualizados.");
+    expect(requisicao).toHaveBeenCalledTimes(1);
+  });
+
+  test("pede uma correção curta quando recebe um JSON sem resposta textual", async () => {
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: '{"status":"ok","data":[]}' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: "Não encontrei registros recentes." },
+        }),
+      );
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [],
+      executarFerramenta: jest.fn(),
+    });
+
+    expect(resultado.texto).toBe("Não encontrei registros recentes.");
+    expect(requisicao).toHaveBeenCalledTimes(2);
+    const requisicaoCorretiva = JSON.parse(requisicao.mock.calls[1][1].body);
+    expect(requisicaoCorretiva.tools).toBeUndefined();
+  });
+
+  test("não exibe JSON bruto se o modelo também falhar ao corrigir o formato", async () => {
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: '{"status":"ok"}' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: '{"answer":{}}' },
+        }),
+      );
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [],
+      executarFerramenta: jest.fn(),
+    });
+
+    expect(resultado.texto).toMatch(/Não consegui organizar uma resposta clara/);
+    expect(resultado.texto).not.toContain('"status"');
+  });
+
+  test("remove blocos de raciocínio interno antes de mostrar o texto", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValueOnce(
+      resposta(200, {
+        message: {
+          role: "assistant",
+          content: "<think>raciocínio interno</think> Oi! Como posso ajudar?",
+        },
+      }),
+    );
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução de teste",
+      historico: [],
+      tools: [],
+      executarFerramenta: jest.fn(),
+    });
+
+    expect(resultado.texto).toBe("Oi! Como posso ajudar?");
+    expect(resultado.texto).not.toContain("raciocínio interno");
+  });
+
+  test("normaliza respostas JSON antigas ao exibi-las no histórico", () => {
+    expect(textoVisivelDaResposta('{"answer":"Tudo certo."}')).toBe("Tudo certo.");
+    expect(textoVisivelDaResposta('{"status":"ok"}')).toMatch(
+      /Não consegui organizar uma resposta clara/,
+    );
   });
 
   test("monta mensagens e ferramentas no formato do Ollama", async () => {
@@ -204,6 +309,11 @@ describe("chamarOllama", () => {
         resposta(200, {
           message: { role: "assistant", content: '{"name":"apagar_tudo","parameters":{}}' },
         }),
+      )
+      .mockResolvedValueOnce(
+        resposta(200, {
+          message: { role: "assistant", content: "Não posso executar essa ação." },
+        }),
       );
 
     const resultado = await chamarOllama({
@@ -215,6 +325,7 @@ describe("chamarOllama", () => {
 
     expect(executarFerramenta).not.toHaveBeenCalled();
     expect(resultado.acoes).toEqual([]);
+    expect(resultado.texto).toBe("Não posso executar essa ação.");
   });
   test("responde sem segunda chamada quando respostaDireta devolve um texto", async () => {
     const requisicao = jest

@@ -77,8 +77,12 @@ CREATE TABLE IF NOT EXISTS alimentacao (
     data DATE NOT NULL,
     refeicao VARCHAR(30) NOT NULL,
     descricao TEXT NOT NULL,
+    estimativa_nutricional JSONB,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE alimentacao
+    ADD COLUMN IF NOT EXISTS estimativa_nutricional JSONB;
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id SERIAL PRIMARY KEY,
@@ -87,6 +91,17 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     revogado BOOLEAN NOT NULL DEFAULT FALSE,
     expira_em TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notificacoes (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    tipo VARCHAR(50) NOT NULL,
+    data_referencia DATE NOT NULL,
+    titulo VARCHAR(120) NOT NULL,
+    conteudo TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, tipo, data_referencia)
 );
 
 CREATE INDEX IF NOT EXISTS idx_tentativas_login_user ON tentativas_login (user_id);
@@ -104,3 +119,6 @@ CREATE INDEX IF NOT EXISTS idx_reset_tokens_user ON reset_senha_tokens (user_id)
 CREATE INDEX IF NOT EXISTS idx_alimentacao_user ON alimentacao (user_id);
 
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_notificacoes_user_created
+    ON notificacoes (user_id, created_at DESC);

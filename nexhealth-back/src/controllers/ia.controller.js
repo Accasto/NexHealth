@@ -1,10 +1,14 @@
 const { pool } = require("../db/connection");
 const { asyncHandler } = require("../utils/asyncHandler");
-const { chamarOllama } = require("../services/ollama.service");
+const {
+  chamarOllama,
+  textoVisivelDaResposta,
+} = require("../services/ollama.service");
 const {
   LIMITE_HISTORICO_LOCAL,
   selecionarFerramentas,
   construirInstrucaoCompacta,
+  respostaRapidaDeSaudacao,
 } = require("../services/assistenteLocal");
 const ferramentas = require("../services/ferramentasIA");
 const { emitirAtualizacao } = require("../utils/socketEvents");
@@ -222,9 +226,19 @@ function areaSocketDaFerramenta(nome) {
 }
 
 function respostaDiretaDasAcoes(acoes) {
-  if (acoes.length === 0 || acoes.some((acao) => !acao.resultado || acao.resultado.erro)) return null;
+  if (acoes.length === 0) return null;
   const frases = acoes.map((acao) => {
+    if (!DESPACHO[acao.ferramenta]) {
+      return "Não consegui identificar uma ação válida. Pode reformular o pedido?";
+    }
+
     const area = areaDaFerramenta(acao.ferramenta);
+    if (acao.resultado?.erro) {
+      return `Não consegui concluir a ação em ${area}: ${acao.resultado.erro}`;
+    }
+    if (!acao.resultado) {
+      return `Não consegui confirmar a ação em ${area}. Tente novamente.`;
+    }
     if (acao.ferramenta.startsWith("listar_")) {
       const total = Array.isArray(acao.resultado) ? acao.resultado.length : 0;
       return total === 0 ? `Ainda não há registros em ${area}.` : `Aqui estão seus registros de ${area}.`;
@@ -234,11 +248,14 @@ function respostaDiretaDasAcoes(acoes) {
     if (acao.ferramenta.startsWith("remover_")) return `Registro de ${area} removido.`;
     return null;
   });
-  return frases.includes(null) ? null : frases.join(" ");
+  return frases.filter(Boolean).join(" ");
 }
 
 function paraMensagensLocais(mensagens) {
-  return mensagens.map((m) => ({ role: m.role, content: m.conteudo }));
+  return mensagens.map((m) => ({
+    role: m.role,
+    content: m.role === "assistant" ? textoVisivelDaResposta(m.conteudo) : m.conteudo,
+  }));
 }
 
 const listarMensagens = asyncHandler(async (req, res) => {
@@ -246,7 +263,13 @@ const listarMensagens = asyncHandler(async (req, res) => {
     "SELECT id, role, conteudo, created_at FROM ia_mensagens WHERE user_id = $1 ORDER BY id ASC LIMIT 200",
     [req.user.id],
   );
-  res.json(resultado.rows);
+  res.json(
+    resultado.rows.map((mensagem) =>
+      mensagem.role === "assistant"
+        ? { ...mensagem, conteudo: textoVisivelDaResposta(mensagem.conteudo) }
+        : mensagem,
+    ),
+  );
 });
 
 const limparMensagens = asyncHandler(async (req, res) => {
@@ -282,13 +305,16 @@ const conversar = asyncHandler(async (req, res) => {
   const inicio = Date.now();
   let resultado;
   try {
-    resultado = await chamarOllama({
-      systemInstruction: construirInstrucaoCompacta(req.user.name),
-      historico: historicoLocal,
-      tools: selecionarFerramentas(FERRAMENTAS, mensagem, historico),
-      executarFerramenta,
-      respostaDireta: respostaDiretaDasAcoes,
-    });
+    const respostaRapida = respostaRapidaDeSaudacao(mensagem);
+    resultado = respostaRapida
+      ? { texto: respostaRapida, acoes: [] }
+      : await chamarOllama({
+          systemInstruction: construirInstrucaoCompacta(req.user.name),
+          historico: historicoLocal,
+          tools: selecionarFerramentas(FERRAMENTAS, mensagem, historico),
+          executarFerramenta,
+          respostaDireta: respostaDiretaDasAcoes,
+        });
   } catch (erroOllama) {
     res.status(502).json({
       error: "Não consegui falar com o assistente local agora. Confere se o Ollama está rodando e tenta de novo.",

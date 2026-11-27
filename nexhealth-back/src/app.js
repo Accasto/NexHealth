@@ -11,6 +11,7 @@ const agendaRoutes = require("./routes/agenda.routes");
 const iaRoutes = require("./routes/ia.routes");
 const authRoutes = require("./routes/auth.routes");
 const contaRoutes = require("./routes/conta.routes");
+const notificacoesRoutes = require("./routes/notificacoes.routes");
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use("/api/agenda", agendaRoutes);
 app.use("/api/ia", iaRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/conta", contaRoutes);
+app.use("/api/notificacoes", notificacoesRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

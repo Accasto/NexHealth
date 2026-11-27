@@ -2,9 +2,14 @@ process.env.DB_NAME = process.env.DB_NAME_TEST || "nexhealth_test";
 
 const request = require("supertest");
 
+jest.mock("../../services/nutricao.service", () => ({
+  estimarNutricao: jest.fn(),
+}));
+
 const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
+const { estimarNutricao } = require("../../services/nutricao.service");
 
 let token;
 
@@ -28,6 +33,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.end();
+});
+
+afterEach(() => {
+  estimarNutricao.mockReset();
 });
 
 describe("POST /api/alimentacao", () => {
@@ -75,6 +84,66 @@ describe("GET /api/alimentacao", () => {
     expect(resposta.status).toBe(200);
     expect(Array.isArray(resposta.body)).toBe(true);
     expect(resposta.body.length).toBeGreaterThan(0);
+  });
+});
+
+describe("POST /api/alimentacao/:id/estimativa", () => {
+  test("salva e devolve a estimativa nutricional do próprio registro", async () => {
+    const refeicao = await autenticado(
+      request(app).post("/api/alimentacao"),
+    ).send({
+      data: "2026-09-20",
+      refeicao: "Almoço",
+      descricao: "Arroz, feijão e frango grelhado",
+    });
+    const estimativa = {
+      calorias_kcal: 431,
+      proteinas_g: 28.4,
+      carboidratos_g: 52,
+      gorduras_g: 12.3,
+      fibras_g: 6.7,
+      observacao: "Porções usuais estimadas.",
+    };
+    estimarNutricao.mockResolvedValue(estimativa);
+
+    const resposta = await autenticado(
+      request(app).post(`/api/alimentacao/${refeicao.body.id}/estimativa`),
+    );
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.estimativa_nutricional).toEqual(estimativa);
+    expect(estimarNutricao).toHaveBeenCalledWith({
+      refeicao: "Almoço",
+      descricao: "Arroz, feijão e frango grelhado",
+    });
+
+    const atualizacao = await autenticado(
+      request(app).patch(`/api/alimentacao/${refeicao.body.id}`),
+    ).send({ descricao: "Arroz, feijão e peixe" });
+    expect(atualizacao.body.estimativa_nutricional).toBeNull();
+  });
+
+  test("não estima uma refeição de outro usuário", async () => {
+    const outroUsuario = await request(app).post("/api/auth/register").send({
+      name: "Outro usuário",
+      email: "outro-alimentacao@nexhealth.com",
+      password: "SenhaForte1!",
+    });
+    const refeicaoDeOutro = await request(app)
+      .post("/api/alimentacao")
+      .set("Authorization", `Bearer ${outroUsuario.body.accessToken}`)
+      .send({
+        data: "2026-09-21",
+        refeicao: "Jantar",
+        descricao: "Sopa de legumes",
+      });
+
+    const resposta = await autenticado(
+      request(app).post(`/api/alimentacao/${refeicaoDeOutro.body.id}/estimativa`),
+    );
+
+    expect(resposta.status).toBe(404);
+    expect(estimarNutricao).not.toHaveBeenCalled();
   });
 });
 

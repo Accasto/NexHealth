@@ -20,6 +20,12 @@ const camposIniciais = {
   descricao: "",
 };
 
+function formatarNutriente(valor) {
+  return new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 1,
+  }).format(valor);
+}
+
 function AlimentacaoTab() {
   const [registros, setRegistros] = useState([]);
   const [form, setForm] = useState(camposIniciais);
@@ -27,6 +33,8 @@ function AlimentacaoTab() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
   const [expandidoId, setExpandidoId] = useState(null);
+  const [estimandoId, setEstimandoId] = useState(null);
+  const [erroEstimativa, setErroEstimativa] = useState(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -72,6 +80,7 @@ function AlimentacaoTab() {
     try {
       const { data } = await api.post("/alimentacao", form);
       setRegistros((atual) => [data, ...atual]);
+      setExpandidoId(data.id);
       setForm({ ...camposIniciais, data: form.data });
     } catch (e) {
       setErro(e.message);
@@ -84,8 +93,23 @@ function AlimentacaoTab() {
     try {
       await api.delete(`/alimentacao/${id}`);
       setRegistros((atual) => atual.filter((r) => r.id !== id));
+      if (expandidoId === id) setExpandidoId(null);
     } catch (e) {
       setErro(e.message);
+    }
+  }
+
+  async function handleEstimar(id) {
+    setEstimandoId(id);
+    setErroEstimativa(null);
+
+    try {
+      const { data } = await api.post(`/alimentacao/${id}/estimativa`);
+      setRegistros((atual) => atual.map((r) => (r.id === id ? data : r)));
+    } catch (e) {
+      setErroEstimativa({ id, mensagem: e.message });
+    } finally {
+      setEstimandoId(null);
     }
   }
 
@@ -97,13 +121,16 @@ function AlimentacaoTab() {
         </div>
       )}
 
-      <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-blue-800">
+      <div
+        role="note"
+        className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-blue-800"
+      >
         <div className="flex items-start gap-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
           <p>
-            Em breve o assistente de IA vai ler seus registros aqui e estimar
-            calorias, proteínas e outros nutrientes automaticamente. Por
-            enquanto, é só descrever o que você comeu.
+            As estimativas da IA são aproximadas e podem variar conforme as
+            porções e o preparo. Elas não substituem a orientação de um
+            nutricionista. Expanda uma refeição para pedir uma estimativa.
           </p>
         </div>
       </div>
@@ -259,6 +286,78 @@ function AlimentacaoTab() {
                         <p className="whitespace-pre-wrap border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
                           {r.descricao}
                         </p>
+                        <div
+                          aria-live="polite"
+                          className="border-t border-slate-100 px-4 py-3"
+                        >
+                          {r.estimativa_nutricional ? (
+                            <div className="rounded-xl bg-emerald-50/80 p-3">
+                              <h4 className="text-sm font-semibold text-emerald-900">
+                                Estimativa nutricional da IA
+                              </h4>
+                              <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+                                <div>
+                                  <dt className="text-slate-500">Calorias</dt>
+                                  <dd className="font-semibold text-slate-800">
+                                    {formatarNutriente(r.estimativa_nutricional.calorias_kcal)} kcal
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-slate-500">Proteínas</dt>
+                                  <dd className="font-semibold text-slate-800">
+                                    {formatarNutriente(r.estimativa_nutricional.proteinas_g)} g
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-slate-500">Carboidratos</dt>
+                                  <dd className="font-semibold text-slate-800">
+                                    {formatarNutriente(r.estimativa_nutricional.carboidratos_g)} g
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-slate-500">Gorduras</dt>
+                                  <dd className="font-semibold text-slate-800">
+                                    {formatarNutriente(r.estimativa_nutricional.gorduras_g)} g
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-slate-500">Fibras</dt>
+                                  <dd className="font-semibold text-slate-800">
+                                    {formatarNutriente(r.estimativa_nutricional.fibras_g)} g
+                                  </dd>
+                                </div>
+                              </dl>
+                              {r.estimativa_nutricional.observacao && (
+                                <p className="mt-2 text-xs text-slate-600">
+                                  {r.estimativa_nutricional.observacao}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <>
+                              {erroEstimativa?.id === r.id && (
+                                <p role="alert" className="mb-2 text-sm text-red-700">
+                                  {erroEstimativa.mensagem}
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                disabled={estimandoId !== null}
+                                onClick={() => handleEstimar(r.id)}
+                                className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
+                              >
+                                {estimandoId === r.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-4 w-4" />
+                                )}
+                                {estimandoId === r.id
+                                  ? "Estimando nutrientes..."
+                                  : "Estimar nutrientes"}
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </motion.div>
                     )}
                   </AnimatePresence>

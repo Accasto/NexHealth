@@ -2,9 +2,11 @@ const { Router } = require("express");
 const { body, param } = require("express-validator");
 const { validate } = require("../middleware/validate");
 const { authGuard } = require("../middleware/auth");
+const { limiterIA } = require("../middleware/rateLimiters");
 const {
   listar,
   criar,
+  estimar,
   atualizar,
   remover,
 } = require("../controllers/alimentacao.controller");
@@ -26,6 +28,14 @@ const validacoesCampos = [
 ];
 
 router.get("/", listar);
+
+router.post(
+  "/:id/estimativa",
+  limiterIA,
+  [param("id").isInt().withMessage("id inválido.")],
+  validate,
+  estimar,
+);
 
 router.post(
   "/",

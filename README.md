@@ -123,7 +123,7 @@ O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`;
 | `OLLAMA_MODEL` | `llama3.2:3b` | modelo usado pelo assistente |
 | `OLLAMA_NUM_CTX` | `4096` | tamanho do contexto |
 | `OLLAMA_KEEP_ALIVE` | `30m` | tempo para manter o modelo carregado |
-| `OLLAMA_TIMEOUT_MS` | `120000` | timeout das chamadas ao Ollama |
+| `OLLAMA_TIMEOUT_MS` | `120000` | timeout das chamadas ao Ollama, inclusive estimativas nutricionais |
 
 **`nexhealth-front/.env`**
 
@@ -149,6 +149,7 @@ O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`;
 | `npm run preview` | serve o build de produção localmente |
 | `npm run lint` | ESLint |
 | `npm test` | roda a suíte Vitest |
+| `npm run test:e2e` | roda os testes Playwright |
 
 ## Modelo de dados
 
@@ -158,7 +159,9 @@ Schema PostgreSQL (criado por `src/db/migrate.js`, executado automaticamente no 
 - **`agenda`** — consultas médicas: `titulo`, `especialidade`, `data_hora`, `local`, `observacoes`, `status`, vinculada a `user_id`
 - **`saude_fisica`** — registros diários: `data`, `sono_horas`, `agua_litros`, `peso_kg`, `exercicio_tipo`, `exercicio_min`, `observacoes`
 - **`saude_emocional`** — `data`, `humor`, `estresse`, `nota`
+- **`alimentacao`** — refeições descritas pelo usuário e campo `estimativa_nutricional` (JSONB), preenchido sob demanda pelo Ollama
 - **`ia_mensagens`** — histórico de chat com a IA: `role` (`user`/`assistant`), `conteudo`
+- **`notificacoes`** — relatórios diários gerados pela IA e persistidos por usuário e data
 
 Todas as tabelas de domínio têm `user_id` com `FOREIGN KEY ... ON DELETE CASCADE` e índice próprio.
 
@@ -189,10 +192,12 @@ Base URL: `http://localhost:3333/api`
 Domínios adicionais também possuem endpoints autenticados:
 
 - `/api/alimentacao`: registros de refeições.
+- `POST /api/alimentacao/:id/estimativa`: estima calorias, proteínas, carboidratos, gorduras e fibras com o Ollama local. O resultado é guardado junto ao registro e invalidado se a refeição ou descrição mudar.
 - `/api/agenda`: consultas e compromissos médicos.
 - `/api/emocional`: registros de humor e estresse.
 - `/api/conta`: dados exportáveis, alteração de e-mail/senha e exclusão da conta.
 - `/api/ia/mensagem` e `/api/ia/mensagens`: conversa e histórico com o Ollama local.
+- `/api/notificacoes`: lista os relatórios diários persistidos; `POST /api/notificacoes/relatorio-diario` gera ou atualiza manualmente o relatório da data informada usando os registros de saúde física, alimentação, saúde emocional e agenda médica do usuário.
 
 ## Autenticação
 
@@ -215,13 +220,13 @@ O projeto possui suporte base ao Socket.io no backend e no frontend:
 
 ## Testes
 
-Backend (Jest + Supertest): cobre rotas de `auth` e `fisica`, middlewares (`auth`, `validate`, `errorHandler`) e `token.service`.
+Backend (Jest + Supertest): cobre rotas de domínio, estimativa nutricional, geração/persistência do relatório diário e os serviços do assistente local.
 
 ```bash
 cd nexhealth-back && npm test
 ```
 
-Frontend (Vitest + Testing Library): cobre componentes de cartão (`SonoCard`, `AguaCard`, `ExercicioCard`, `MetricCard`) e os hooks `useAuth` e `useMetaPersistida`.
+Frontend (Vitest + Testing Library): cobre componentes de cartão, notificações, a interface de estimativa nutricional e os hooks `useAuth` e `useMetaPersistida`.
 
 ```bash
 cd nexhealth-front && npm test

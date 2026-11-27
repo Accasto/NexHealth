@@ -105,7 +105,7 @@ describe("POST /api/ia/mensagem", () => {
 
     const resposta = await autenticado(
       request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "oi" });
+    ).send({ mensagem: "como posso cuidar melhor da minha saúde?" });
 
     expect(resposta.status).toBe(200);
     expect(resposta.body.resposta).toBe("Oi! Como posso te ajudar hoje?");
@@ -113,6 +113,20 @@ describe("POST /api/ia/mensagem", () => {
     expect(chamadaOllama.mock.calls[0][0]).toContain(
       "/api/chat",
     );
+  });
+
+  test("responde a uma saudação simples sem chamar o Ollama e persiste a resposta", async () => {
+    const chamadaOllama = jest.spyOn(global, "fetch");
+    const resposta = await autenticado(
+      request(app).post("/api/ia/mensagem"),
+    ).send({ mensagem: "ola ola" });
+    const mensagens = await autenticado(request(app).get("/api/ia/mensagens"));
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.resposta).toMatch(/registrar ou consultar/);
+    expect(resposta.body.acoes).toEqual([]);
+    expect(chamadaOllama).not.toHaveBeenCalled();
+    expect(mensagens.body.some((mensagem) => mensagem.conteudo === resposta.body.resposta)).toBe(true);
   });
 
   test("responde uma listagem direto, sem segunda chamada ao modelo, e marca modoLocal", async () => {
@@ -155,6 +169,27 @@ describe("POST /api/ia/mensagem", () => {
       "SELECT * FROM saude_emocional WHERE data = '2026-09-10'",
     );
     expect(listagem.rows).toHaveLength(1);
+  });
+
+  test("não confirma sucesso quando uma ferramenta rejeita os dados", async () => {
+    const chamadaOllama = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("criar_registro_emocional", {
+          data: "2026-09-11",
+          humor: 8,
+        }),
+      );
+
+    const resposta = await autenticado(
+      request(app).post("/api/ia/mensagem"),
+    ).send({ mensagem: "registra meu humor como 8" });
+
+    expect(resposta.status).toBe(200);
+    expect(chamadaOllama).toHaveBeenCalledTimes(1);
+    expect(resposta.body.resposta).toMatch(/Não consegui concluir/);
+    expect(resposta.body.resposta).toMatch(/entre 1 e 5/);
+    expect(resposta.body.resposta).not.toMatch(/registro criado/i);
   });
 
   test("nunca altera um registro de outro usuário, mesmo que a IA passe o id dele", async () => {
@@ -235,7 +270,7 @@ describe("POST /api/ia/mensagem", () => {
     expect(resposta.body.acoes[0].resultado.erro).toBe("Ferramenta desconhecida.");
   });
 
-  test("não entra em loop infinito quando o modelo só chama função sem parar", async () => {
+  test("interrompe a conversa com uma explicação quando a ferramenta falha", async () => {
     const espiao = jest.spyOn(global, "fetch").mockImplementation(() =>
       Promise.resolve(respostaOllamaFuncao("ferramenta_inexistente", {})),
     );
@@ -245,8 +280,8 @@ describe("POST /api/ia/mensagem", () => {
     ).send({ mensagem: "lista tudo" });
 
     expect(resposta.status).toBe(200);
-    expect(espiao).toHaveBeenCalledTimes(6);
-    expect(resposta.body.resposta).toMatch(/complexa demais/);
+    expect(espiao).toHaveBeenCalledTimes(1);
+    expect(resposta.body.resposta).toMatch(/Não consegui identificar uma ação válida/);
   });
 
   test("rejeita mensagem maior que o limite sem nem chamar o modelo", async () => {
@@ -269,7 +304,7 @@ describe("POST /api/ia/mensagem", () => {
 
     const resposta = await autenticado(
       request(app).post("/api/ia/mensagem"),
-    ).send({ mensagem: "oi" });
+    ).send({ mensagem: "como posso cuidar melhor da minha saúde?" });
 
     expect(resposta.status).toBe(502);
   });
@@ -282,6 +317,24 @@ describe("GET /api/ia/mensagens", () => {
     expect(resposta.status).toBe(200);
     expect(Array.isArray(resposta.body)).toBe(true);
     expect(resposta.body.length).toBeGreaterThan(0);
+  });
+
+  test("não devolve respostas JSON antigas como se fossem texto da conversa", async () => {
+    const usuario = await pool.query("SELECT id FROM users WHERE email = $1", [
+      "ia@nexhealth.com",
+    ]);
+    await pool.query(
+      "INSERT INTO ia_mensagens (user_id, role, conteudo) VALUES ($1, 'assistant', $2)",
+      [usuario.rows[0].id, '{"status":"ok"}'],
+    );
+
+    const resposta = await autenticado(request(app).get("/api/ia/mensagens"));
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.at(-1).conteudo).toMatch(
+      /Não consegui organizar uma resposta clara/,
+    );
+    expect(JSON.stringify(resposta.body)).not.toContain('"status":"ok"');
   });
 });
 

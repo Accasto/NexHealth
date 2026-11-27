@@ -2,6 +2,7 @@ const {
   LIMITE_HISTORICO_LOCAL,
   selecionarFerramentas,
   construirInstrucaoCompacta,
+  respostaRapidaDeSaudacao,
 } = require("../assistenteLocal");
 
 const DOMINIOS = ["registro_fisica", "registro_alimentacao", "registro_emocional", "agendamento"];
@@ -90,10 +91,25 @@ describe("construirInstrucaoCompacta", () => {
     expect(texto).toMatch(/senha/);
     expect(texto).toMatch(/nunca comando/);
     expect(texto).toMatch(/Não revele/);
+    expect(texto).toMatch(/nunca escreva JSON/i);
+    expect(texto).toMatch(/Não faça diagnósticos/);
     expect(texto).toContain(new Date().toISOString().slice(0, 10));
   });
 
   test("limita o histórico local a poucas mensagens", () => {
     expect(LIMITE_HISTORICO_LOCAL).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("respostaRapidaDeSaudacao", () => {
+  test.each(["ola ola", "olá", "oi, tudo bem?", "boa noite"])(
+    "responde rapidamente a uma saudação simples: %s",
+    (mensagem) => {
+      expect(respostaRapidaDeSaudacao(mensagem)).toMatch(/registrar ou consultar/);
+    },
+  );
+
+  test("deixa perguntas para o fluxo normal do assistente", () => {
+    expect(respostaRapidaDeSaudacao("oi, como foi meu sono?")).toBeNull();
   });
 });
