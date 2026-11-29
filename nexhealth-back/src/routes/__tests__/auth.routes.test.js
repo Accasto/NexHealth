@@ -5,12 +5,24 @@ const request = require("supertest");
 const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
+const { limiterSensivel } = require("../../middleware/rateLimiters");
 
 const SENHA = "SenhaForte1!";
 
+function resetarLimite() {
+  limiterSensivel.resetKey("::ffff:127.0.0.1");
+  limiterSensivel.resetKey("::1");
+  limiterSensivel.resetKey("127.0.0.1");
+}
+
 beforeAll(async () => {
+  resetarLimite();
   await migrate();
-  await pool.query("TRUNCATE tentativas_login, users RESTART IDENTITY CASCADE");
+  await pool.query("TRUNCATE reset_senha_tokens, refresh_tokens, tentativas_login, users RESTART IDENTITY CASCADE");
+});
+
+beforeEach(() => {
+  resetarLimite();
 });
 
 afterAll(async () => {
@@ -79,6 +91,129 @@ describe("POST /api/auth/login", () => {
 
     expect(resposta.status).toBe(401);
   });
+
+  test("bloqueia a conta após cinco tentativas inválidas", async () => {
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      await request(app).post("/api/auth/login").send({
+        email: "teste@nexhealth.com",
+        password: "Errada1!",
+      });
+    }
+
+    const resposta = await request(app).post("/api/auth/login").send({
+      email: "teste@nexhealth.com",
+      password: SENHA,
+    });
+
+    expect(resposta.status).toBe(429);
+    expect(resposta.body.error).toMatch(/Conta bloqueada/);
+
+    await pool.query(
+      "UPDATE users SET bloqueado = FALSE, bloqueado_ate = NULL, tentativas_falhas = 0 WHERE email = $1",
+      ["teste@nexhealth.com"],
+    );
+  });
+});
+
+describe("refresh, logout e recuperação de senha", () => {
+  test("rotaciona o refresh token e rejeita o reuso do mesmo token", async () => {
+    const login = await request(app).post("/api/auth/login").send({
+      email: "teste@nexhealth.com",
+      password: SENHA,
+    });
+
+    const primeiro = await request(app).post("/api/auth/refresh").send({
+      refreshToken: login.body.refreshToken,
+    });
+    expect(primeiro.status).toBe(200);
+    expect(primeiro.body.refreshToken).toBeDefined();
+    expect(primeiro.body.refreshToken).not.toBe(login.body.refreshToken);
+
+    const reuso = await request(app).post("/api/auth/refresh").send({
+      refreshToken: login.body.refreshToken,
+    });
+    expect(reuso.status).toBe(401);
+  });
+
+  test("rejeita concorrência: somente uma rotação usando o mesmo token recebe 200", async () => {
+    const login = await request(app).post("/api/auth/login").send({
+      email: "teste@nexhealth.com",
+      password: SENHA,
+    });
+
+    const respostas = await Promise.all([
+      request(app).post("/api/auth/refresh").send({ refreshToken: login.body.refreshToken }),
+      request(app).post("/api/auth/refresh").send({ refreshToken: login.body.refreshToken }),
+    ]);
+
+    expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 401]);
+  });
+
+  test("logout revoga o refresh token", async () => {
+    const login = await request(app).post("/api/auth/login").send({
+      email: "teste@nexhealth.com",
+      password: SENHA,
+    });
+
+    const logout = await request(app)
+      .post("/api/auth/logout")
+      .set("Authorization", `Bearer ${login.body.accessToken}`)
+      .send({ refreshToken: login.body.refreshToken });
+    expect(logout.status).toBe(204);
+
+    const refresh = await request(app).post("/api/auth/refresh").send({
+      refreshToken: login.body.refreshToken,
+    });
+    expect(refresh.status).toBe(401);
+  });
+
+  test("token de recuperação é de uso único e expira após ser usado", async () => {
+    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    await request(app).post("/api/auth/esqueci-senha").send({
+      email: "teste@nexhealth.com",
+    });
+
+    const mensagem = logSpy.mock.calls.flat().join(" ");
+    const tokenPlano = mensagem.match(/token=([a-f0-9]+)/)?.[1];
+    logSpy.mockRestore();
+    expect(tokenPlano).toBeDefined();
+
+    const redefinicao = await request(app).post("/api/auth/redefinir-senha").send({
+      token: tokenPlano,
+      novaSenha: "NovaSenha3!",
+    });
+    expect(redefinicao.status).toBe(200);
+
+    const reuso = await request(app).post("/api/auth/redefinir-senha").send({
+      token: tokenPlano,
+      novaSenha: "OutraSenha4!",
+    });
+    expect(reuso.status).toBe(400);
+
+    const login = await request(app).post("/api/auth/login").send({
+      email: "teste@nexhealth.com",
+      password: "NovaSenha3!",
+    });
+    expect(login.status).toBe(200);
+  });
+
+  test("rejeita token de recuperação expirado", async () => {
+    const tokenPlano = "a".repeat(64);
+    const tokenHash = require("crypto").createHash("sha256").update(tokenPlano).digest("hex");
+    const usuario = await pool.query("SELECT id FROM users WHERE email = $1", [
+      "teste@nexhealth.com",
+    ]);
+    await pool.query(
+      "INSERT INTO reset_senha_tokens (user_id, token_hash, expira_em) VALUES ($1, $2, NOW() - INTERVAL '1 minute')",
+      [usuario.rows[0].id, tokenHash],
+    );
+
+    const resposta = await request(app).post("/api/auth/redefinir-senha").send({
+      token: tokenPlano,
+      novaSenha: "NovaSenha5!",
+    });
+    expect(resposta.status).toBe(400);
+  });
 });
 
 describe("GET /api/auth/me", () => {
@@ -87,7 +222,7 @@ describe("GET /api/auth/me", () => {
   beforeAll(async () => {
     const login = await request(app).post("/api/auth/login").send({
       email: "teste@nexhealth.com",
-      password: SENHA,
+      password: "NovaSenha3!",
     });
     token = login.body.accessToken;
   });

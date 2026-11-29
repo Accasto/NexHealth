@@ -109,23 +109,42 @@ async function emitirRefreshToken(userId) {
 
 async function rotacionarRefreshToken(tokenPlano) {
   const tokenHash = hashToken(tokenPlano);
+  const client = await pool.connect();
 
-  const resultado = await pool.query(
-    `SELECT rt.id, rt.user_id, u.name, u.email
-     FROM refresh_tokens rt
-     JOIN users u ON u.id = rt.user_id
-     WHERE rt.token_hash = $1 AND rt.revogado = FALSE AND rt.expira_em > NOW()`,
-    [tokenHash],
-  );
+  try {
+    await client.query("BEGIN");
+    const resultado = await client.query(
+      `SELECT rt.id, rt.user_id, u.name, u.email
+       FROM refresh_tokens rt
+       JOIN users u ON u.id = rt.user_id
+       WHERE rt.token_hash = $1 AND rt.revogado = FALSE AND rt.expira_em > NOW()
+       FOR UPDATE OF rt`,
+      [tokenHash],
+    );
 
-  if (resultado.rows.length === 0) return null;
+    if (resultado.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
 
-  const { id: tokenId, user_id: userId, name, email } = resultado.rows[0];
+    const { id: tokenId, user_id: userId, name, email } = resultado.rows[0];
+    await client.query("UPDATE refresh_tokens SET revogado = TRUE WHERE id = $1", [tokenId]);
 
-  await pool.query("UPDATE refresh_tokens SET revogado = TRUE WHERE id = $1", [tokenId]);
-  const novoTokenPlano = await emitirRefreshToken(userId);
+    const novoTokenPlano = crypto.randomBytes(40).toString("hex");
+    const expiraEm = new Date(Date.now() + env.refreshTokenDias * 24 * 60 * 60 * 1000);
+    await client.query(
+      "INSERT INTO refresh_tokens (user_id, token_hash, expira_em) VALUES ($1, $2, $3)",
+      [userId, hashToken(novoTokenPlano), expiraEm],
+    );
+    await client.query("COMMIT");
 
-  return { user: { id: userId, name, email }, refreshToken: novoTokenPlano };
+    return { user: { id: userId, name, email }, refreshToken: novoTokenPlano };
+  } catch (erro) {
+    await client.query("ROLLBACK");
+    throw erro;
+  } finally {
+    client.release();
+  }
 }
 
 async function revogarRefreshToken(tokenPlano) {

@@ -20,8 +20,8 @@ router.get("/", listar);
 router.post(
   "/",
   [
-    body("titulo").trim().isLength({ min: 1, max: 150 }).withMessage("titulo deve ter entre 1 e 150 caracteres."),
-    body("especialidade").optional({ nullable: true }).trim().isLength({ max: 100 }),
+    body("titulo").isString().trim().isLength({ min: 1, max: 150 }).withMessage("titulo deve ter entre 1 e 150 caracteres."),
+    body("especialidade").optional({ nullable: true }).isString().trim().isLength({ max: 100 }),
     body("data_hora").isISO8601().withMessage("data_hora deve ser uma data e hora válidas."),
     body("local").optional({ nullable: true }).trim().isLength({ max: 150 }),
     body("observacoes").optional({ nullable: true }).trim().isLength({ max: 1000 }),
@@ -35,8 +35,8 @@ router.patch(
   "/:id",
   [
     param("id").isInt().withMessage("id inválido."),
-    body("titulo").optional().trim().isLength({ min: 1, max: 150 }),
-    body("especialidade").optional({ nullable: true }).trim().isLength({ max: 100 }),
+    body("titulo").optional().isString().trim().isLength({ min: 1, max: 150 }),
+    body("especialidade").optional({ nullable: true }).isString().trim().isLength({ max: 100 }),
     body("data_hora").optional().isISO8601().withMessage("data_hora deve ser uma data e hora válidas."),
     body("local").optional({ nullable: true }).trim().isLength({ max: 150 }),
     body("observacoes").optional({ nullable: true }).trim().isLength({ max: 1000 }),
