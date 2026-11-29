@@ -27,7 +27,10 @@ const env = {
     user: process.env.DB_USER || "postgres",
     password: process.env.DB_PASSWORD || "",
   },
-  corsOrigin: (process.env.CORS_ORIGIN || "http://localhost:5173")
+  corsOrigin: (
+    process.env.CORS_ORIGIN ||
+    "http://localhost:5173,http://localhost:4173"
+  )
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),

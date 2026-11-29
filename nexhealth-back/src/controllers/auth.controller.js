@@ -127,7 +127,11 @@ const esqueciSenha = asyncHandler(async (req, res) => {
     [userId, tokenHash, expiraEm],
   );
 
-  const link = `${env.frontendUrl.replace(/\/+$/, "")}/redefinir-senha?token=${tokenPlano}`;
+  const origemFrontend = req.get("origin");
+  const frontendUrl = env.corsOrigin.includes(origemFrontend)
+    ? origemFrontend
+    : env.frontendUrl;
+  const link = `${frontendUrl.replace(/\/+$/, "")}/redefinir-senha?token=${tokenPlano}`;
   try {
     await sendPasswordResetEmail({ to: email, link });
   } catch (erroEnvio) {

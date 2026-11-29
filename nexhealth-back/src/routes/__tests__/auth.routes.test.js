@@ -10,6 +10,7 @@ const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
 const { limiterSensivel } = require("../../middleware/rateLimiters");
+const env = require("../../config/env");
 const { sendPasswordResetEmail } = require("../../services/passwordResetEmail");
 
 const SENHA = "SenhaForte1!";
@@ -209,6 +210,41 @@ describe("refresh, logout e recuperação de senha", () => {
     expect(login.status).toBe(200);
   });
 
+  test("gera link de recuperação com a origem permitida do preview", async () => {
+    const origemPreview = "http://localhost:4173";
+    const adicionouOrigem = !env.corsOrigin.includes(origemPreview);
+    if (adicionouOrigem) env.corsOrigin.push(origemPreview);
+
+    try {
+      const resposta = await request(app)
+        .post("/api/auth/esqueci-senha")
+        .set("Origin", origemPreview)
+        .send({ email: "teste@nexhealth.com" });
+
+      expect(resposta.status).toBe(200);
+      const link = new URL(sendPasswordResetEmail.mock.calls[0][0].link);
+      expect(link.origin).toBe(origemPreview);
+      expect(link.pathname).toBe("/redefinir-senha");
+      expect(link.searchParams.get("token")).toMatch(/^[a-f0-9]{64}$/);
+    } finally {
+      if (adicionouOrigem) {
+        env.corsOrigin.splice(env.corsOrigin.indexOf(origemPreview), 1);
+      }
+    }
+  });
+
+  test("ignora origem não permitida ao montar link de recuperação", async () => {
+    const resposta = await request(app)
+      .post("/api/auth/esqueci-senha")
+      .set("Origin", "https://origem-nao-permitida.example")
+      .send({ email: "teste@nexhealth.com" });
+
+    expect(resposta.status).toBe(200);
+    const link = new URL(sendPasswordResetEmail.mock.calls[0][0].link);
+    expect(link.origin).toBe(new URL(env.frontendUrl).origin);
+    expect(link.pathname).toBe("/redefinir-senha");
+  });
+
   test("não envia e-mail quando o endereço não está cadastrado", async () => {
     const resposta = await request(app).post("/api/auth/esqueci-senha").send({
       email: "desconhecido@nexhealth.com",
@@ -225,6 +261,10 @@ describe("refresh, logout e recuperação de senha", () => {
     const usuario = await pool.query("SELECT id FROM users WHERE email = $1", [
       "teste@nexhealth.com",
     ]);
+    await pool.query(
+      "DELETE FROM reset_senha_tokens WHERE user_id = $1 AND usado = FALSE",
+      [usuario.rows[0].id],
+    );
 
     const resposta = await request(app).post("/api/auth/esqueci-senha").send({
       email: "teste@nexhealth.com",

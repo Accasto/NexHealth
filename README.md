@@ -118,7 +118,10 @@ O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`;
 | `DB_PASSWORD` | — | senha do PostgreSQL |
 | `JWT_SECRET` | *(obrigatório em produção)* | segredo usado para assinar/verificar o JWT |
 | `JWT_EXPIRES_IN` | `30m` | validade do token |
-| `CORS_ORIGIN` | `http://localhost:5173` | origem permitida pelo CORS |
+| `CORS_ORIGIN` | `http://localhost:5173,http://localhost:4173` | origens permitidas pelo CORS; inclua a origem do preview hospedado |
+| `FRONTEND_URL` | `http://localhost:5173` | origem de fallback para links de redefinição de senha |
+| `SMTP_USER` | — | conta Gmail usada para enviar links de recuperação |
+| `SMTP_PASS` | — | senha de app do Gmail |
 | `OLLAMA_URL` | `http://localhost:11434` | endereço do Ollama |
 | `OLLAMA_MODEL` | `llama3.2:3b` | modelo usado pelo assistente |
 | `OLLAMA_NUM_CTX` | `4096` | tamanho do contexto |
