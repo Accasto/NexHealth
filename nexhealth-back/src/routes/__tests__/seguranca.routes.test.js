@@ -4,12 +4,18 @@ const request = require("supertest");
 const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
-const { limiterSensivel } = require("../../middleware/rateLimiters");
+const { limiterSensivel, limiterIA } = require("../../middleware/rateLimiters");
 
 function resetarLimite() {
   limiterSensivel.resetKey("::ffff:127.0.0.1");
   limiterSensivel.resetKey("::1");
   limiterSensivel.resetKey("127.0.0.1");
+}
+
+function resetarLimiteIA() {
+  limiterIA.resetKey("::ffff:127.0.0.1");
+  limiterIA.resetKey("::1");
+  limiterIA.resetKey("127.0.0.1");
 }
 
 beforeAll(async () => {
@@ -103,5 +109,22 @@ describe("payloads maliciosos e entradas estranhas", () => {
       });
 
     expect(resposta.status).toBe(400);
+  });
+
+  test("assistente responde 429 após exceder o limite de mensagens", async () => {
+    resetarLimiteIA();
+    for (let i = 0; i < 30; i++) {
+      await request(app)
+        .post("/api/ia/mensagem")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ mensagem: "" });
+    }
+
+    const resposta = await request(app)
+      .post("/api/ia/mensagem")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ mensagem: "" });
+
+    expect(resposta.status).toBe(429);
   });
 });

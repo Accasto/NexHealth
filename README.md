@@ -223,24 +223,43 @@ O projeto possui suporte base ao Socket.io no backend e no frontend:
 
 ## Testes
 
-Backend (Jest + Supertest): cobre rotas de domínio, estimativa nutricional, geração/persistência do relatório diário e os serviços do assistente local.
+Backend (Jest + Supertest): cobre autenticação e rotação de tokens, isolamento entre usuários, validação, limites de requisição, ferramentas do assistente e relatórios diários. Os testes de integração precisam de um PostgreSQL de teste configurado (`DB_NAME_TEST`).
 
 ```bash
-cd nexhealth-back && npm test
+cd nexhealth-back
+npm test
 ```
 
-Frontend (Vitest + Testing Library): cobre componentes de cartão, notificações, a interface de estimativa nutricional e os hooks `useAuth` e `useMetaPersistida`.
+Frontend (Vitest + Testing Library) cobre componentes, páginas e hooks. Playwright valida os fluxos do navegador, as páginas e gráficos em viewport de 360 px, axe e navegação por teclado em Chromium, Firefox e WebKit:
 
 ```bash
-cd nexhealth-front && npm test
+cd nexhealth-front
+npm test
+npx playwright install chromium firefox webkit
+npm run test:e2e
 ```
+
+O E2E com backend real inicia uma API e um PostgreSQL reais, além de um stub determinístico do Ollama. Inclui um fluxo de gravação do assistente e uma carga curta e limitada de 2 requisições/s; não mede o desempenho do modelo real nem de produção:
+
+```bash
+npm run test:e2e:real
+```
+
+Para gerar relatórios Lighthouse móveis em HTML para as páginas principais:
+
+```bash
+npm run test:lighthouse
+```
+
+Os relatórios Playwright, axe e Lighthouse ficam em `nexhealth-front/test-results/`.
 
 ## CI/CD
 
 `.github/workflows/ci.yml` roda em push/PR para `main`, com dois jobs independentes:
 
-- **backend**: `npm install` → `npm test` (Node 24)
-- **frontend**: `npm install` → `npm run lint` → `npm test` → `npm run build` (Node 24)
+- **backend**: instala dependências e executa a suíte Jest contra PostgreSQL (Node 24).
+- **frontend**: lint, Vitest, build, Playwright nos três navegadores, E2E com backend/PostgreSQL e stub do Ollama, e geração dos relatórios Lighthouse móveis.
+- Os relatórios de browser, acessibilidade e Lighthouse são publicados como artefato do workflow.
 
 Como os steps de uma job do GitHub Actions rodam em sequência e param no primeiro erro, uma falha de lint no frontend impede que os testes e o build cheguem a rodar — vale checar sempre o lint localmente antes de dar push.
 

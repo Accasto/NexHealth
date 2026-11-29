@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:real": "playwright test --config=playwright.real.config.js",
+    "test:lighthouse": "npm run build && node scripts/lighthouseReports.js"
   },
   "dependencies": {
     "@fontsource/allura": "^5.3.0",
@@ -28,6 +30,7 @@
     "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.3",
@@ -37,11 +40,14 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
+    "autocannon": "^9.0.0",
+    "chrome-launcher": "^1.2.3",
     "eslint": "^10.8.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
     "jsdom": "^30.0.1",
+    "lighthouse": "^13.6.0",
     "tailwindcss": "^4.3.3",
     "vite": "^8.2.0",
     "vitest": "^5.0.0"
