@@ -4,6 +4,7 @@ const { pool } = require("../db/connection");
 const env = require("../config/env");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { signToken } = require("../services/token.service");
+const { sendPasswordResetEmail } = require("../services/passwordResetEmail");
 const {
   sanitizarInput,
   validarSenhaForte,
@@ -126,8 +127,16 @@ const esqueciSenha = asyncHandler(async (req, res) => {
     [userId, tokenHash, expiraEm],
   );
 
-  const link = `${env.frontendUrl}/redefinir-senha?token=${tokenPlano}`;
-  console.log(`Link de recuperação de senha para ${email}: ${link}`);
+  const link = `${env.frontendUrl.replace(/\/+$/, "")}/redefinir-senha?token=${tokenPlano}`;
+  try {
+    await sendPasswordResetEmail({ to: email, link });
+  } catch (erroEnvio) {
+    await pool.query(
+      "DELETE FROM reset_senha_tokens WHERE token_hash = $1 AND usado = FALSE",
+      [tokenHash],
+    );
+    throw erroEnvio;
+  }
 
   res.json(MENSAGEM_PADRAO);
 });

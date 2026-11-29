@@ -2,10 +2,15 @@ process.env.DB_NAME = process.env.DB_NAME_TEST || "nexhealth_test";
 
 const request = require("supertest");
 
+jest.mock("../../services/passwordResetEmail", () => ({
+  sendPasswordResetEmail: jest.fn(),
+}));
+
 const { pool } = require("../../db/connection");
 const { migrate } = require("../../db/migrate");
 const app = require("../../app");
 const { limiterSensivel } = require("../../middleware/rateLimiters");
+const { sendPasswordResetEmail } = require("../../services/passwordResetEmail");
 
 const SENHA = "SenhaForte1!";
 
@@ -23,6 +28,11 @@ beforeAll(async () => {
 
 beforeEach(() => {
   resetarLimite();
+  sendPasswordResetEmail.mockReset().mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 afterAll(async () => {
@@ -168,14 +178,16 @@ describe("refresh, logout e recuperação de senha", () => {
   });
 
   test("token de recuperação é de uso único e expira após ser usado", async () => {
-    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
-    await request(app).post("/api/auth/esqueci-senha").send({
+    const resposta = await request(app).post("/api/auth/esqueci-senha").send({
       email: "teste@nexhealth.com",
     });
 
-    const mensagem = logSpy.mock.calls.flat().join(" ");
-    const tokenPlano = mensagem.match(/token=([a-f0-9]+)/)?.[1];
-    logSpy.mockRestore();
+    expect(resposta.status).toBe(200);
+    expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    expect(sendPasswordResetEmail.mock.calls[0][0].to).toBe("teste@nexhealth.com");
+    const link = sendPasswordResetEmail.mock.calls[0][0].link;
+    expect(link).toMatch(/\/redefinir-senha\?token=[a-f0-9]{64}$/);
+    const tokenPlano = new URL(link).searchParams.get("token");
     expect(tokenPlano).toBeDefined();
 
     const redefinicao = await request(app).post("/api/auth/redefinir-senha").send({
@@ -195,6 +207,35 @@ describe("refresh, logout e recuperação de senha", () => {
       password: "NovaSenha3!",
     });
     expect(login.status).toBe(200);
+  });
+
+  test("não envia e-mail quando o endereço não está cadastrado", async () => {
+    const resposta = await request(app).post("/api/auth/esqueci-senha").send({
+      email: "desconhecido@nexhealth.com",
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.mensagem).toMatch(/Se esse e-mail estiver cadastrado/);
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  test("não deixa token ativo se o envio do e-mail falhar", async () => {
+    sendPasswordResetEmail.mockRejectedValueOnce(new Error("SMTP indisponível"));
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const usuario = await pool.query("SELECT id FROM users WHERE email = $1", [
+      "teste@nexhealth.com",
+    ]);
+
+    const resposta = await request(app).post("/api/auth/esqueci-senha").send({
+      email: "teste@nexhealth.com",
+    });
+    expect(resposta.status).toBe(500);
+
+    const tokens = await pool.query(
+      "SELECT id FROM reset_senha_tokens WHERE user_id = $1 AND usado = FALSE",
+      [usuario.rows[0].id],
+    );
+    expect(tokens.rows).toHaveLength(0);
   });
 
   test("rejeita token de recuperação expirado", async () => {

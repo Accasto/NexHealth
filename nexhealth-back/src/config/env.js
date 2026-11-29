@@ -37,6 +37,8 @@ const env = {
   ollamaKeepAlive: process.env.OLLAMA_KEEP_ALIVE || "30m",
   ollamaTimeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS) || 120000,
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
+  smtpUser: process.env.SMTP_USER || "",
+  smtpPass: process.env.SMTP_PASS || "",
 };
 
 module.exports = env;

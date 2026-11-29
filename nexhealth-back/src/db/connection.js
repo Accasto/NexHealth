@@ -15,12 +15,4 @@ const pool = new Pool({
   connectionTimeoutMillis: 5000,
 });
 
-pool
-  .connect()
-  .then((client) => {
-    client.release();
-    console.log("Conectou no Postgre");
-  })
-  .catch((err) => console.error("❌ Erro ao conectar ao banco:", err.message));
-
 module.exports = { pool };
