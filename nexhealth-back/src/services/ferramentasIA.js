@@ -120,9 +120,9 @@ async function atualizarAlimentacao(userId, id, dados = {}) {
   if (!existente) return erro("registro de alimentação não encontrado.");
 
   const resultado = await pool.query(
-    `UPDATE alimentacao SET data = $1, refeicao = $2, descricao = $3,
+    `UPDATE alimentacao SET data = $1, refeicao = $2::text, descricao = $3::text,
      estimativa_nutricional = CASE
-       WHEN refeicao IS DISTINCT FROM $2 OR descricao IS DISTINCT FROM $3 THEN NULL
+       WHEN refeicao IS DISTINCT FROM $2::text OR descricao IS DISTINCT FROM $3::text THEN NULL
        ELSE estimativa_nutricional
      END
      WHERE id = $4 AND user_id = $5

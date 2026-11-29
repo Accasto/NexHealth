@@ -236,6 +236,180 @@ describe("POST /api/ia/mensagem", () => {
     expect(Number(original.rows[0].peso_kg)).toBe(70);
   });
 
+  test("atualiza e remove um registro de saúde física do usuário pela IA", async () => {
+    const criado = await autenticado(request(app).post("/api/fisica")).send({
+      data: "2026-09-12",
+      peso_kg: 68,
+    });
+    expect(criado.status).toBe(201);
+
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("atualizar_registro_fisica", {
+          id: criado.body.id,
+          peso_kg: 67,
+          sono_horas: 8,
+        }),
+      )
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("remover_registro_fisica", { id: criado.body.id }),
+      );
+
+    const atualizacao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "atualiza meu peso para 67kg e sono para 8 horas",
+    });
+
+    expect(atualizacao.status).toBe(200);
+    expect(atualizacao.body.acoes[0].resultado.peso_kg).toBe(67);
+    expect(atualizacao.body.acoes[0].resultado.sono_horas).toBe(8);
+
+    const remocao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "remove esse registro de saúde física",
+    });
+
+    expect(remocao.status).toBe(200);
+    expect(remocao.body.acoes[0].resultado).toEqual({ removido: true });
+
+    const inexistente = await pool.query(
+      "SELECT id FROM saude_fisica WHERE id = $1",
+      [criado.body.id],
+    );
+    expect(inexistente.rows).toHaveLength(0);
+  });
+
+  test("atualiza e remove um registro de alimentação do usuário pela IA", async () => {
+    const criado = await autenticado(request(app).post("/api/alimentacao")).send({
+      data: "2026-09-13",
+      refeicao: "Almoço",
+      descricao: "Arroz e feijão",
+    });
+    expect(criado.status).toBe(201);
+
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("atualizar_registro_alimentacao", {
+          id: criado.body.id,
+          refeicao: "Jantar",
+          descricao: "Sopa e salada",
+        }),
+      )
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("remover_registro_alimentacao", { id: criado.body.id }),
+      );
+
+    const atualizacao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "muda esse almoço para sopa no jantar",
+    });
+
+    expect(atualizacao.status).toBe(200);
+    expect(atualizacao.body.acoes[0].resultado.refeicao).toBe("Jantar");
+    expect(atualizacao.body.acoes[0].resultado.descricao).toBe("Sopa e salada");
+
+    const remocao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "remove esse registro de alimentação",
+    });
+
+    expect(remocao.status).toBe(200);
+    expect(remocao.body.acoes[0].resultado).toEqual({ removido: true });
+
+    const inexistente = await pool.query(
+      "SELECT id FROM alimentacao WHERE id = $1",
+      [criado.body.id],
+    );
+    expect(inexistente.rows).toHaveLength(0);
+  });
+
+  test("atualiza e remove um registro emocional do usuário pela IA", async () => {
+    const criado = await autenticado(request(app).post("/api/emocional")).send({
+      data: "2026-09-14",
+      humor: 3,
+      estresse: 4,
+    });
+    expect(criado.status).toBe(201);
+
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("atualizar_registro_emocional", {
+          id: criado.body.id,
+          humor: 5,
+          estresse: 2,
+        }),
+      )
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("remover_registro_emocional", { id: criado.body.id }),
+      );
+
+    const atualizacao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "muda meu humor para ótimo e estresse para 2",
+    });
+
+    expect(atualizacao.status).toBe(200);
+    expect(atualizacao.body.acoes[0].resultado.humor).toBe(5);
+    expect(atualizacao.body.acoes[0].resultado.estresse).toBe(2);
+
+    const remocao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "remove esse registro emocional",
+    });
+
+    expect(remocao.status).toBe(200);
+    expect(remocao.body.acoes[0].resultado).toEqual({ removido: true });
+
+    const inexistente = await pool.query(
+      "SELECT id FROM saude_emocional WHERE id = $1",
+      [criado.body.id],
+    );
+    expect(inexistente.rows).toHaveLength(0);
+  });
+
+  test("atualiza e remove um agendamento do usuário pela IA", async () => {
+    const criado = await autenticado(request(app).post("/api/agenda")).send({
+      titulo: "Consulta",
+      especialidade: "Clínica",
+      data_hora: "2026-10-10T10:00:00",
+      status: "agendado",
+    });
+    expect(criado.status).toBe(201);
+
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("atualizar_agendamento", {
+          id: criado.body.id,
+          titulo: "Consulta cardiológica",
+          especialidade: "Cardiologia",
+          status: "confirmado",
+        }),
+      )
+      .mockResolvedValueOnce(
+        respostaOllamaFuncao("remover_agendamento", { id: criado.body.id }),
+      );
+
+    const atualizacao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "confirma e atualiza minha consulta",
+    });
+
+    expect(atualizacao.status).toBe(200);
+    expect(atualizacao.body.acoes[0].resultado.titulo).toBe("Consulta cardiológica");
+    expect(atualizacao.body.acoes[0].resultado.especialidade).toBe("Cardiologia");
+    expect(atualizacao.body.acoes[0].resultado.status).toBe("confirmado");
+
+    const remocao = await autenticado(request(app).post("/api/ia/mensagem")).send({
+      mensagem: "remove esse agendamento",
+    });
+
+    expect(remocao.status).toBe(200);
+    expect(remocao.body.acoes[0].resultado).toEqual({ removido: true });
+
+    const inexistente = await pool.query(
+      "SELECT id FROM agenda WHERE id = $1",
+      [criado.body.id],
+    );
+    expect(inexistente.rows).toHaveLength(0);
+  });
+
   test("nunca remove um agendamento de outro usuário, mesmo com o id dele", async () => {
     jest
       .spyOn(global, "fetch")

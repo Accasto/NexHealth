@@ -117,7 +117,7 @@ O backend executa as migrações no PostgreSQL definido pelas variáveis `DB_*`;
 | `DB_USER` | `postgres` | usuário do PostgreSQL |
 | `DB_PASSWORD` | — | senha do PostgreSQL |
 | `JWT_SECRET` | *(obrigatório em produção)* | segredo usado para assinar/verificar o JWT |
-| `JWT_EXPIRES_IN` | `7d` | validade do token |
+| `JWT_EXPIRES_IN` | `30m` | validade do token |
 | `CORS_ORIGIN` | `http://localhost:5173` | origem permitida pelo CORS |
 | `OLLAMA_URL` | `http://localhost:11434` | endereço do Ollama |
 | `OLLAMA_MODEL` | `llama3.2:3b` | modelo usado pelo assistente |
