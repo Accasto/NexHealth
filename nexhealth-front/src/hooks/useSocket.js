@@ -9,6 +9,7 @@ function useSocket() {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
+    if (import.meta.env.VITE_DEMO === "true") return undefined;
     const token = localStorage.getItem(TOKEN_KEY);
     const instance = io(SOCKET_URL, {
       auth: { token },

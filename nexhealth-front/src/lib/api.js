@@ -1,10 +1,13 @@
 import axios from "axios";
+import demoAdapter from "./demoApi";
 
 const TOKEN_KEY = "nexhealth:accessToken";
 const REFRESH_TOKEN_KEY = "nexhealth:refreshToken";
 const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3333/api";
 
-const api = axios.create({ baseURL });
+const DEMO = import.meta.env.VITE_DEMO === "true";
+
+const api = axios.create({ baseURL, ...(DEMO ? { adapter: demoAdapter } : {}) });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
