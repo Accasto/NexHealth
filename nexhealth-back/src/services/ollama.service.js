@@ -170,20 +170,71 @@ function textoVisivelDaResposta(texto) {
   return interpretarResposta(texto).texto || RESPOSTA_FORMATO_INVALIDO;
 }
 
-async function conversarComOllama(mensagens, ferramentas, timeoutMs = env.ollamaTimeoutMs) {
+async function conversarComOllama(mensagens, ferramentas, timeoutMs = env.ollamaTimeoutMs, { stream = false, signal } = {}) {
+  const limite = AbortSignal.timeout(timeoutMs);
   return fetch(`${env.ollamaUrl}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: signal ? AbortSignal.any([limite, signal]) : limite,
     body: JSON.stringify({
       model: env.ollamaModel,
       messages: mensagens,
       tools: ferramentas.length > 0 ? ferramentas : undefined,
-      stream: false,
+      stream,
       keep_alive: env.ollamaKeepAlive,
       options: { temperature: 0.2, num_ctx: env.ollamaNumCtx, num_predict: 512 },
     }),
   });
+}
+
+const INICIO_NAO_TRANSMITIVEL = /^[{\[<`]/;
+
+async function lerRespostaEmStream(resposta, aoEvento) {
+  const leitor = resposta.body.getReader();
+  const decodificador = new TextDecoder();
+  let pendente = "";
+  let conteudo = "";
+  const chamadas = [];
+  let transmitindo = null;
+
+  function processarLinha(linha) {
+    if (!linha.trim()) return;
+    let pedaco;
+    try {
+      pedaco = JSON.parse(linha);
+    } catch {
+      return;
+    }
+    if (pedaco.error) throw new Error(`Ollama: ${String(pedaco.error).slice(0, 300)}`);
+    const mensagem = pedaco.message || {};
+    if (Array.isArray(mensagem.tool_calls)) chamadas.push(...mensagem.tool_calls);
+    if (!mensagem.content) return;
+
+    conteudo += mensagem.content;
+    if (transmitindo === null) {
+      const inicio = conteudo.trimStart();
+      if (!inicio) return;
+      transmitindo = !INICIO_NAO_TRANSMITIVEL.test(inicio);
+      if (transmitindo) aoEvento({ tipo: "token", texto: inicio });
+    } else if (transmitindo) {
+      aoEvento({ tipo: "token", texto: mensagem.content });
+    }
+  }
+
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    pendente += decodificador.decode(value, { stream: true });
+    const linhas = pendente.split("\n");
+    pendente = linhas.pop();
+    linhas.forEach(processarLinha);
+  }
+  processarLinha(pendente + decodificador.decode());
+
+  return {
+    dados: { message: { content: conteudo, tool_calls: chamadas } },
+    transmitiu: transmitindo === true,
+  };
 }
 
 async function obterRespostaEmTexto(textoModelo) {
@@ -218,21 +269,30 @@ async function obterRespostaEmTexto(textoModelo) {
   }
 }
 
-async function chamarOllama({ systemInstruction, historico, tools, executarFerramenta, respostaDireta }) {
+async function chamarOllama({ systemInstruction, historico, tools, executarFerramenta, respostaDireta, aoEvento, signal }) {
   const mensagens = paraMensagensOllama(systemInstruction, historico);
   const ferramentas = paraFerramentasOllama(tools);
   const nomesFerramentas = tools.map((ferramenta) => ferramenta.name);
   const acoes = [];
 
   for (let iteracao = 0; iteracao < MAX_ITERACOES; iteracao++) {
-    const resposta = await conversarComOllama(mensagens, ferramentas);
+    const resposta = await conversarComOllama(mensagens, ferramentas, env.ollamaTimeoutMs, {
+      stream: Boolean(aoEvento),
+      signal,
+    });
 
     if (!resposta.ok) {
       const textoErro = await resposta.text().catch(() => "");
       throw new Error(`Ollama respondeu ${resposta.status}: ${textoErro.slice(0, 300)}`);
     }
 
-    const dados = await resposta.json();
+    let dados;
+    let transmitiu = false;
+    if (aoEvento) {
+      ({ dados, transmitiu } = await lerRespostaEmStream(resposta, aoEvento));
+    } else {
+      dados = await resposta.json();
+    }
     const mensagemModelo = dados.message || {};
     let chamadasFuncao = mensagemModelo.tool_calls || [];
     let conteudoModelo = mensagemModelo.content || "";
@@ -251,6 +311,8 @@ async function chamarOllama({ systemInstruction, historico, tools, executarFerra
         acoes,
       };
     }
+
+    if (transmitiu) aoEvento({ tipo: "reiniciar" });
 
     mensagens.push({ role: "assistant", content: conteudoModelo, tool_calls: chamadasFuncao });
 

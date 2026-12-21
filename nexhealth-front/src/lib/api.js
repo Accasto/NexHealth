@@ -82,5 +82,5 @@ api.interceptors.response.use(
   },
 );
 
-export { TOKEN_KEY, REFRESH_TOKEN_KEY, limparDadosLocaisDaConta };
+export { TOKEN_KEY, REFRESH_TOKEN_KEY, baseURL, limparDadosLocaisDaConta };
 export default api;

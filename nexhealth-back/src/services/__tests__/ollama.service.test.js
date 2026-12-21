@@ -404,3 +404,103 @@ describe("aquecerOllama", () => {
   });
 
 });
+
+function respostaEmStream(linhas, fatiar = 1) {
+  const texto = linhas.map((linha) => JSON.stringify(linha)).join("\n") + "\n";
+  const bytes = new TextEncoder().encode(texto);
+  return {
+    ok: true,
+    status: 200,
+    body: new ReadableStream({
+      start(controlador) {
+        for (let i = 0; i < bytes.length; i += fatiar) controlador.enqueue(bytes.slice(i, i + fatiar));
+        controlador.close();
+      },
+    }),
+  };
+}
+
+const pedaco = (content, extra = {}) => ({ message: { role: "assistant", content, ...extra }, done: false });
+
+describe("chamarOllama em stream", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("emite os tokens conforme chegam e devolve o texto completo", async () => {
+    const requisicao = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(respostaEmStream([pedaco("Olá"), pedaco(", tudo"), pedaco(" bem?"), { done: true }], 7));
+    const eventos = [];
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução",
+      historico: [{ role: "user", content: "oi" }],
+      tools: [],
+      executarFerramenta: jest.fn(),
+      aoEvento: (evento) => eventos.push(evento),
+    });
+
+    expect(JSON.parse(requisicao.mock.calls[0][1].body).stream).toBe(true);
+    expect(eventos.map((e) => e.texto).join("")).toBe("Olá, tudo bem?");
+    expect(eventos.every((e) => e.tipo === "token")).toBe(true);
+    expect(resultado.texto).toBe("Olá, tudo bem?");
+  });
+
+  test("não transmite respostas que começam como JSON e devolve só o texto interpretado", async () => {
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(respostaEmStream([pedaco('{"resposta":'), pedaco('"Tudo certo."}'), { done: true }]));
+    const eventos = [];
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução",
+      historico: [{ role: "user", content: "oi" }],
+      tools: [],
+      executarFerramenta: jest.fn(),
+      aoEvento: (evento) => eventos.push(evento),
+    });
+
+    expect(eventos).toEqual([]);
+    expect(resultado.texto).toBe("Tudo certo.");
+  });
+
+  test("executa a ferramenta, manda reiniciar o texto já transmitido e segue o fluxo normal", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValueOnce(
+      respostaEmStream([
+        pedaco("Vou registrar"),
+        pedaco("", { tool_calls: [{ function: { name: "criar_registro_emocional", arguments: { data: "2026-09-01", humor: 4 } } }] }),
+        { done: true },
+      ]),
+    );
+    const executarFerramenta = jest.fn().mockResolvedValue({ id: 1 });
+    const eventos = [];
+
+    const resultado = await chamarOllama({
+      systemInstruction: "Instrução",
+      historico: [{ role: "user", content: "humor 4" }],
+      tools: [FERRAMENTA],
+      executarFerramenta,
+      respostaDireta: () => "Registro criado.",
+      aoEvento: (evento) => eventos.push(evento),
+    });
+
+    expect(executarFerramenta).toHaveBeenCalledWith("criar_registro_emocional", { data: "2026-09-01", humor: 4 });
+    expect(eventos.map((e) => e.tipo)).toEqual(["token", "reiniciar"]);
+    expect(resultado.texto).toBe("Registro criado.");
+  });
+
+  test("propaga o erro que o Ollama manda no meio do stream", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValueOnce(respostaEmStream([pedaco("Oi"), { error: "modelo caiu" }]));
+
+    await expect(
+      chamarOllama({
+        systemInstruction: "Instrução",
+        historico: [{ role: "user", content: "oi" }],
+        tools: [],
+        executarFerramenta: jest.fn(),
+        aoEvento: () => {},
+      }),
+    ).rejects.toThrow(/modelo caiu/);
+  });
+});
