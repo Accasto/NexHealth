@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Sparkles, Send, Bot, User, Loader2, Trash2, ShieldCheck, Cpu } from "lucide-react";
 import api from "../lib/api";
+import { enviarMensagemIA } from "../lib/streamIA";
 import CartoesRegistros from "../components/CartoesRegistros";
 import { extrairGrupos } from "../lib/cartoesIA";
 
@@ -118,6 +119,7 @@ function AssistenteIA() {
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
+  const [parcial, setParcial] = useState("");
   const fimDaListaRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -148,7 +150,7 @@ function AssistenteIA() {
 
   useEffect(() => {
     fimDaListaRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [mensagens, enviando]);
+  }, [mensagens, enviando, parcial]);
 
   async function enviarMensagem(texto) {
     const conteudo = texto.trim();
@@ -160,7 +162,10 @@ function AssistenteIA() {
     setErro(null);
 
     try {
-      const { data } = await api.post("/ia/mensagem", { mensagem: conteudo });
+      const data = await enviarMensagemIA(conteudo, {
+        aoToken: (trecho) => setParcial((atual) => atual + trecho),
+        aoReiniciar: () => setParcial(""),
+      });
       setMensagens((atual) => [
         ...atual,
         {
@@ -174,6 +179,7 @@ function AssistenteIA() {
     } catch (e) {
       setErro(e.message || "Não consegui falar com o assistente agora.");
     } finally {
+      setParcial("");
       setEnviando(false);
       inputRef.current?.focus();
     }
@@ -261,7 +267,8 @@ function AssistenteIA() {
               <Balao key={i} autor={m.autor} texto={m.texto} acoes={m.acoes} modoLocal={m.modoLocal} grupos={m.grupos} />
             ))
           )}
-          {enviando && <TypingIndicator />}
+          {enviando && parcial && <Balao autor="assistant" texto={parcial} />}
+          {enviando && !parcial && <TypingIndicator />}
           <div ref={fimDaListaRef} />
         </div>
 

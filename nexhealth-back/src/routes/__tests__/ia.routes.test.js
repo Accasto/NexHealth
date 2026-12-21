@@ -521,3 +521,96 @@ describe("DELETE /api/ia/mensagens", () => {
     expect(listagem.body).toHaveLength(0);
   });
 });
+
+function respostaOllamaStream(trechos) {
+  const bytes = new TextEncoder().encode(
+    trechos.map((content) => JSON.stringify({ message: { role: "assistant", content }, done: false })).join("\n") + "\n",
+  );
+  return {
+    ok: true,
+    status: 200,
+    body: new ReadableStream({
+      start(controlador) {
+        controlador.enqueue(bytes);
+        controlador.close();
+      },
+    }),
+  };
+}
+
+function lerEventos(texto) {
+  return String(texto)
+    .split("\n\n")
+    .filter(Boolean)
+    .map((bloco) => {
+      const [linhaEvento, linhaDados] = bloco.split("\n");
+      return { evento: linhaEvento.replace("event: ", ""), dados: JSON.parse(linhaDados.replace("data: ", "")) };
+    });
+}
+
+function postarStream(mensagem, tokenDeAcesso = token) {
+  return request(app)
+    .post("/api/ia/mensagem/stream")
+    .set("Authorization", `Bearer ${tokenDeAcesso}`)
+    .buffer(true)
+    .parse((res, callback) => {
+      let dados = "";
+      res.on("data", (pedaco) => (dados += pedaco));
+      res.on("end", () => callback(null, dados));
+    })
+    .send({ mensagem });
+}
+
+describe("POST /api/ia/mensagem/stream", () => {
+  test("exige autenticação", async () => {
+    const resposta = await request(app).post("/api/ia/mensagem/stream").send({ mensagem: "oi" });
+    expect(resposta.status).toBe(401);
+  });
+
+  test("rejeita mensagem vazia antes de abrir o stream", async () => {
+    const resposta = await request(app)
+      .post("/api/ia/mensagem/stream")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ mensagem: "" });
+    expect(resposta.status).toBe(400);
+  });
+
+  test("transmite os tokens, fecha com o evento fim e persiste a resposta", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValueOnce(respostaOllamaStream(["Beber água ", "ajuda ", "muito."]));
+
+    const resposta = await postarStream("por que beber água é importante?");
+    const eventos = lerEventos(resposta.body);
+    const tokens = eventos.filter((e) => e.evento === "token").map((e) => e.dados.texto);
+    const fim = eventos.find((e) => e.evento === "fim");
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers["content-type"]).toMatch(/text\/event-stream/);
+    expect(tokens.join("")).toBe("Beber água ajuda muito.");
+    expect(fim.dados.resposta).toBe("Beber água ajuda muito.");
+    expect(fim.dados.modoLocal).toBe(true);
+
+    const mensagens = await autenticado(request(app).get("/api/ia/mensagens"));
+    expect(mensagens.body.some((m) => m.conteudo === "Beber água ajuda muito.")).toBe(true);
+  });
+
+  test("responde a saudação na hora, sem chamar o Ollama", async () => {
+    const chamadaOllama = jest.spyOn(global, "fetch");
+
+    const resposta = await postarStream("oi");
+    const eventos = lerEventos(resposta.body);
+
+    expect(chamadaOllama).not.toHaveBeenCalled();
+    expect(eventos.map((e) => e.evento)).toEqual(["token", "fim"]);
+  });
+
+  test("avisa com o evento erro quando o Ollama está fora do ar", async () => {
+    jest.spyOn(global, "fetch").mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
+
+    const resposta = await postarStream("como posso dormir melhor?");
+    const eventos = lerEventos(resposta.body);
+    const erro = eventos.find((e) => e.evento === "erro");
+
+    expect(erro.dados.error).toMatch(/Ollama/);
+    expect(eventos.some((e) => e.evento === "fim")).toBe(false);
+  });
+});

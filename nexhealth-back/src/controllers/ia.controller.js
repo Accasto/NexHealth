@@ -277,7 +277,10 @@ const limparMensagens = asyncHandler(async (req, res) => {
   res.status(204).send();
 });
 
-const conversar = asyncHandler(async (req, res) => {
+const MENSAGEM_FALHA_ASSISTENTE =
+  "Não consegui falar com o assistente local agora. Confere se o Ollama está rodando e tenta de novo.";
+
+async function executarConversa(req, { aoEvento, signal } = {}) {
   const { mensagem } = req.body;
   const userId = req.user.id;
 
@@ -306,21 +309,25 @@ const conversar = asyncHandler(async (req, res) => {
   let resultado;
   try {
     const respostaRapida = respostaRapidaDeSaudacao(mensagem);
-    resultado = respostaRapida
-      ? { texto: respostaRapida, acoes: [] }
-      : await chamarOllama({
-          systemInstruction: construirInstrucaoCompacta(req.user.name),
-          historico: historicoLocal,
-          tools: selecionarFerramentas(FERRAMENTAS, mensagem, historico),
-          executarFerramenta,
-          respostaDireta: respostaDiretaDasAcoes,
-        });
+    if (respostaRapida) {
+      aoEvento?.({ tipo: "token", texto: respostaRapida });
+      resultado = { texto: respostaRapida, acoes: [] };
+    } else {
+      resultado = await chamarOllama({
+        systemInstruction: construirInstrucaoCompacta(req.user.name),
+        historico: historicoLocal,
+        tools: selecionarFerramentas(FERRAMENTAS, mensagem, historico),
+        executarFerramenta,
+        respostaDireta: respostaDiretaDasAcoes,
+        aoEvento,
+        signal,
+      });
+    }
   } catch (erroOllama) {
-    res.status(502).json({
-      error: "Não consegui falar com o assistente local agora. Confere se o Ollama está rodando e tenta de novo.",
+    throw Object.assign(new Error(MENSAGEM_FALHA_ASSISTENTE), {
+      falhaAssistente: true,
       detalhe: erroOllama.message,
     });
-    return;
   }
   console.info(`Assistente respondeu em ${Date.now() - inicio} ms.`);
 
@@ -343,13 +350,58 @@ const conversar = asyncHandler(async (req, res) => {
     if (area) emitirAtualizacao(req, area, "alterado_por_ia", null);
   }
 
-  res.json({ resposta: resultado.texto, acoes: resultado.acoes, modoLocal: true });
+  return { resposta: resultado.texto, acoes: resultado.acoes, modoLocal: true };
+}
+
+const conversar = asyncHandler(async (req, res) => {
+  try {
+    res.json(await executarConversa(req));
+  } catch (erro) {
+    if (!erro.falhaAssistente) throw erro;
+    res.status(502).json({ error: erro.message, detalhe: erro.detalhe });
+  }
+});
+
+const conversarStream = asyncHandler(async (req, res) => {
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+
+  const enviar = (evento, dados) => {
+    if (!res.writableEnded) res.write(`event: ${evento}\ndata: ${JSON.stringify(dados)}\n\n`);
+  };
+
+  const cancelamento = new AbortController();
+  res.on("close", () => {
+    if (!res.writableFinished) cancelamento.abort();
+  });
+
+  try {
+    const resultado = await executarConversa(req, {
+      aoEvento: ({ tipo, texto }) => enviar(tipo, { texto }),
+      signal: cancelamento.signal,
+    });
+    enviar("fim", resultado);
+  } catch (erro) {
+    if (!erro.falhaAssistente) console.error("Falha na conversa em stream:", erro);
+    enviar("erro", {
+      error: erro.falhaAssistente ? erro.message : "Não foi possível completar a requisição.",
+      detalhe: erro.falhaAssistente ? erro.detalhe : undefined,
+    });
+  } finally {
+    res.end();
+  }
 });
 
 module.exports = {
   listarMensagens,
   limparMensagens,
   conversar,
+  conversarStream,
   FERRAMENTAS,
   respostaDiretaDasAcoes,
 };
